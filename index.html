@@ -3,630 +3,453 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HALUSZKIshop — Sklepik Stworzeń ARK | Mroczne Zakamarki</title>
+    <title>Haluszki Shop — Sklepik Stworzeń ARK | Mroczne Zakamarki</title>
     <meta name="theme-color" content="#d4a358">
-    <meta name="description" content="Oferta hodowlana tribu Haluszki na serwerze Mroczne Zakamarki. Wybierz stworzenie, skonfiguruj mutacje i skopiuj zamówienie na Discorda!">
+    <meta name="description" content="Oferta stworzeń tribu Haluszki na serwerze Mroczne Zakamarki. Sprawdź dostępne dinozaury, wybierz wariant i skopiuj zamówienie prosto na Discorda!">
 
-    <!-- Open Graph -->
+    <!-- Open Graph / Discord & Facebook -->
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="HALUSZKIshop — Mroczne Zakamarki">
-    <meta property="og:title" content="HALUSZKIshop — Sklepik Stworzeń ARK">
-    <meta property="og:description" content="Profesjonalna hodowla stworzeń ARK: Survival Ascended. Skonfiguruj dinozaura i wylicz cenę w DD!">
-    <meta property="og:image" content="ui/raw.png">
+    <meta property="og:site_name" content="Haluszki Shop — Mroczne Zakamarki">
+    <meta property="og:title" content="Haluszki Shop — Sklepik Stworzeń ARK | Mroczne Zakamarki">
+    <meta property="og:description" content="Oferta stworzeń tribu Haluszki na serwerze Mroczne Zakamarki. Sprawdź dostępne dinozaury, wybierz wariant i skopiuj zamówienie prosto na Discorda!">
+    <meta property="og:url" content="https://leesha93.github.io/HALUSZKIshop/">
+    <meta property="og:image" content="https://leesha93.github.io/HALUSZKIshop/ui/raw.png">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Haluszki Shop — Sklepik Stworzeń ARK | Mroczne Zakamarki">
+    <meta name="twitter:description" content="Oferta stworzeń tribu Haluszki na serwerze Mroczne Zakamarki. Sprawdź dostępne dinozaury, wybierz wariant i skopiuj zamówienie prosto na Discorda!">
+    <meta name="twitter:image" content="https://leesha93.github.io/HALUSZKIshop/ui/raw.png">
+
+    <script>
+        (function() {
+            var p = window.location.pathname;
+            var b = p.includes('/HALUSZKIshop/') ? '/HALUSZKIshop/' : '/';
+            document.write('<base href="' + b + '">');
+        })();
+    </script>
 
     <link rel="icon" type="image/png" href="ui/raw.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="antialiased selection:bg-[#d4a358] selection:text-[#110e0a]">
-    <div id="app" v-cloak class="min-h-screen flex flex-col relative pb-20 lg:pb-10">
-
-        <!-- ========================================== -->
-        <!-- TOP NAVIGATION BAR                         -->
-        <!-- ========================================== -->
-        <header class="glass-header sticky top-0 z-50 px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 transition-all">
-            <div class="w-full flex items-center justify-between gap-4">
-                
-                <!-- Logo & Brand (Enlarged) -->
-                <div class="flex items-center gap-3.5 sm:gap-4 cursor-pointer shrink-0 group" @click="goHome">
-                    <img src="ui/raw.png" alt="Haluszki Shop Logo" class="h-14 sm:h-16 md:h-20 w-auto object-contain logo-glow group-hover:scale-105 transition-transform duration-300">
-                    <div class="flex flex-col leading-none">
-                        <span class="font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-white flex items-center gap-1.5 group-hover:text-[#d4a358] transition-colors">
-                            HALUSZKI<span class="text-[#d4a358] group-hover:text-white transition-colors">shop</span>
-                        </span>
-                        <span class="text-[10px] sm:text-xs uppercase tracking-[0.25em] font-black text-[#b89f7a] opacity-85 mt-1">
-                            Mroczne Zakamarki
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Live Search (Only visible or active) -->
-                <div class="flex-1 max-w-md mx-2 sm:mx-6">
-                    <div class="relative">
-                        <i data-lucide="search" class="w-4 h-4 text-[#d4a358] absolute left-3.5 top-1/2 -translate-y-1/2 opacity-70 pointer-events-none"></i>
-                        <input type="text" 
-                               v-model="searchQuery" 
-                               @input="onSearchInput"
-                               placeholder="Szukaj stworzenia, typu lub DLC..." 
-                               class="w-full bg-[#1c1611]/80 border border-[#d4a358]/20 rounded-xl py-2 pl-10 pr-9 text-xs sm:text-sm text-white placeholder-[#7a6850] focus:outline-none focus:border-[#d4a358] focus:ring-1 focus:ring-[#d4a358] transition-all">
-                        <button v-if="searchQuery" 
-                                @click="searchQuery = ''" 
-                                class="absolute right-3 top-1/2 -translate-y-1/2 text-[#b89f7a] hover:text-white transition-colors">
-                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Currency & Info Badges -->
-                <div class="hidden sm:flex items-center gap-3 shrink-0">
-                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#1c1611] border border-[#d4a358]/20 text-xs font-bold text-[#b89f7a]" title="Waluta serwera: dodolce (DD)">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                        Waluta: <span class="text-[#d4a358] font-black">DD (dodolce)</span>
-                    </div>
-                </div>
-            </div>
-        </header>
-
-        <!-- ========================================== -->
-        <!-- SUBHEADER & FILTERS (Catalog Mode Only)   -->
-        <!-- ========================================== -->
-        <section v-if="!selectedDino" class="border-b border-[#d4a358]/10 bg-[#16120e]/85 backdrop-blur-md px-3 sm:px-6 lg:px-8 py-3.5 sticky top-[105px] z-40 shadow-lg">
-            <div class="w-full flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3.5">
-                
-                <!-- Category Pills (Always Wrapping, Never Hidden or Clipped) -->
-                <div class="flex flex-wrap items-center gap-2 py-0.5">
-                    <button @click="selectedCategory = null" 
-                            :class="['pill-btn', selectedCategory === null ? 'active' : '']">
-                        <i data-lucide="layout-grid" class="w-4 h-4"></i> Wszystkie
-                    </button>
-                    <button @click="selectedCategory = 'new'" 
-                            :class="['pill-btn border-amber-400/40 text-amber-300', selectedCategory === 'new' ? 'active' : '']">
-                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i> Nowości
-                    </button>
-                    <button @click="selectedCategory = 'mutated'" 
-                            :class="['pill-btn', selectedCategory === 'mutated' ? 'active' : '']">
-                        <i data-lucide="dna" class="w-4 h-4 text-emerald-400"></i> Mutowane
-                    </button>
-                    <button @click="selectedCategory = 'gryzak'" 
-                            :class="['pill-btn', selectedCategory === 'gryzak' ? 'active' : '']">
-                        <i data-lucide="swords" class="w-4 h-4 text-rose-400"></i> Bojowe
-                    </button>
-                    <button @click="selectedCategory = 'zbieracz'" 
-                            :class="['pill-btn', selectedCategory === 'zbieracz' ? 'active' : '']">
-                        <i data-lucide="pickaxe" class="w-4 h-4 text-amber-500"></i> Użytkowe
-                    </button>
-                    <button @click="selectedCategory = 'latacz'" 
-                            :class="['pill-btn', selectedCategory === 'latacz' ? 'active' : '']">
-                        <i data-lucide="wind" class="w-4 h-4 text-cyan-400"></i> Latające
-                    </button>
-                    <button @click="selectedCategory = 'wodny'" 
-                            :class="['pill-btn', selectedCategory === 'wodny' ? 'active' : '']">
-                        <i data-lucide="waves" class="w-4 h-4 text-blue-400"></i> Wodne
-                    </button>
-                    <button @click="selectedCategory = 'pet'" 
-                            :class="['pill-btn', selectedCategory === 'pet' ? 'active' : '']">
-                        <i data-lucide="heart" class="w-4 h-4 text-pink-400"></i> Towarzysze
-                    </button>
-                </div>
-
-                <!-- Secondary Controls: Count, Price Slider, Sort -->
-                <div class="flex flex-wrap items-center justify-between sm:justify-end gap-3.5 text-xs shrink-0 pt-2.5 2xl:pt-0 border-t 2xl:border-t-0 border-[#d4a358]/10">
-                    <span class="text-[#b89f7a] font-extrabold uppercase tracking-wider text-xs flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-[#d4a358]"></span>
-                        Znaleziono: <strong class="text-[#d4a358] text-sm font-black">{{ filteredDinos.length }}</strong>
-                    </span>
-
-                    <div class="h-4 w-px bg-white/10 hidden sm:block"></div>
-
-                    <!-- Price Filter Toggle / Mini slider -->
-                    <div class="flex items-center gap-2 bg-[#1c1611]/80 px-3 py-1.5 rounded-xl border border-[#d4a358]/20">
-                        <span class="text-[#b89f7a] text-xs font-bold uppercase hidden sm:inline">Cena do:</span>
-                        <span class="text-[#d4a358] font-black text-xs sm:text-sm min-w-[70px] text-right">
-                            {{ maxPriceFilter >= maxAvailablePrice ? 'Dowolna' : formatPrice(maxPriceFilter) + ' DD' }}
-                        </span>
-                        <input type="range" 
-                               v-model.number="maxPriceFilter" 
-                               min="500" 
-                               :max="maxAvailablePrice" 
-                               step="500" 
-                               class="price-slider w-20 sm:w-28">
-                    </div>
-
-                    <div class="h-4 w-px bg-white/10 hidden sm:block"></div>
-
-                    <!-- Sorting Dropdown -->
-                    <div class="flex items-center gap-1.5">
-                        <select v-model="sortBy" 
-                                class="bg-[#1c1611] border border-[#d4a358]/20 rounded-xl px-3 py-2 text-xs sm:text-sm text-[#b89f7a] font-bold focus:outline-none focus:border-[#d4a358] cursor-pointer hover:border-[#d4a358]/50 transition-colors">
-                            <option value="alpha">Sortuj: A-Z</option>
-                            <option value="lvl">Sortuj: Poziom (malejąco)</option>
-                            <option value="price_asc">Sortuj: Cena (rosnąco)</option>
-                            <option value="price_desc">Sortuj: Cena (malejąco)</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ========================================== -->
-        <!-- MAIN CONTENT AREA                          -->
-        <!-- ========================================== -->
-        <main class="flex-1 w-full px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
-
-            <!-- ========================================== -->
-            <!-- VIEW 1: CATALOG GALLERY GRID               -->
-            <!-- ========================================== -->
-            <div v-if="!selectedDino" class="w-full">
-
-                <!-- Loading State (Skeleton Screen) -->
-                <div v-if="isLoading" class="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(185px,1fr))] gap-3 sm:gap-4 w-full">
-                    <div v-for="i in 18" :key="'skel-'+i" class="glass-card rounded-2xl p-4 flex flex-col items-center gap-3">
-                        <div class="w-20 h-20 rounded-xl bg-white/5 shimmer"></div>
-                        <div class="w-24 h-4 rounded bg-white/5 shimmer"></div>
-                        <div class="w-16 h-3 rounded bg-white/5 opacity-50 shimmer"></div>
-                    </div>
-                </div>
-
-                <!-- Empty Search Results -->
-                <div v-else-if="filteredDinos.length === 0" class="flex flex-col items-center justify-center py-24 text-center">
-                    <div class="w-20 h-20 rounded-full bg-white/5 border border-[#d4a358]/20 flex items-center justify-center mb-4 text-[#d4a358]/50">
-                        <i data-lucide="search-x" class="w-10 h-10"></i>
-                    </div>
-                    <h3 class="text-lg font-black text-white uppercase tracking-wider mb-1">Nie znaleziono stworzeń</h3>
-                    <p class="text-sm text-[#b89f7a] max-w-md">Spróbuj zmienić parametry wyszukiwania, wyczyścić kategorię lub zwiększyć filtr ceny maksymalnej.</p>
-                    <button @click="resetAllFilters" 
-                            class="mt-4 px-4 py-2 rounded-xl bg-[#d4a358]/20 border border-[#d4a358]/40 text-[#d4a358] text-xs font-bold uppercase hover:bg-[#d4a358] hover:text-[#110e0a] transition-all">
-                        Resetuj filtry
-                    </button>
-                </div>
-
-                <!-- Dino Gallery Cards (Full Width auto-fill grid) -->
-                <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(185px,1fr))] gap-3.5 sm:gap-4 w-full">
-                    <div v-for="dino in filteredDinos" 
-                         :key="dino.name" 
-                         @click="selectDino(dino.name)"
-                         class="glass-card rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between cursor-pointer group relative overflow-hidden">
-                        
-                        <!-- Top Badges Row -->
-                        <div class="flex items-center justify-between w-full z-10 min-h-[24px]">
-                            <span v-if="dino.isNew" 
-                                  class="px-2 py-0.5 rounded-md bg-gradient-to-r from-amber-500 to-[#d4a358] text-[#110e0a] text-xs font-black tracking-wider uppercase shadow-[0_0_8px_rgba(245,158,11,0.5)] flex items-center gap-1">
-                                <i data-lucide="sparkles" class="w-3 h-3"></i> NOWOŚĆ
-                            </span>
-                            <span v-else></span>
-
-                            <span v-if="dino.dlc" 
-                                  class="px-2 py-0.5 rounded bg-amber-900/40 text-amber-400 text-xs font-black uppercase border border-amber-500/20"
-                                  :title="translateDLC(dino.dlc)">
-                                {{ dino.dlc }}
-                            </span>
-                        </div>
-
-                        <!-- Creature Avatar / Portrait (Smaller, elegant size with white icons) -->
-                        <div class="my-2 h-24 sm:h-28 w-full rounded-xl bg-[#140f0b] border border-[#d4a358]/10 flex items-center justify-center p-2 relative overflow-hidden group-hover:border-[#d4a358]/30 transition-all">
-                            <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(212,163,88,0.1),transparent)] opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                            
-                            <img v-if="getDinoImg(dino.name)" 
-                                 :src="'ico/' + getDinoImg(dino.name)" 
-                                 :alt="dino.name"
-                                 class="w-16 h-16 sm:w-20 sm:h-20 object-contain transform group-hover:scale-110 transition-transform duration-500 drop-shadow-md invert brightness-200 opacity-80 group-hover:opacity-100">
-                            <img v-else src="ui/raw.png" class="w-10 h-10 object-contain opacity-20 grayscale">
-
-                            <!-- Base LVL Badge -->
-                            <div v-if="dino.maxBaseLevel > 0" 
-                                 class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-md bg-[#110e0a]/90 border border-[#d4a358]/40 text-[#d4a358] font-black text-xs leading-tight">
-                                {{ dino.maxBaseLevel }} LVL
-                            </div>
-                        </div>
-
-                        <!-- Creature Name & Type (Larger, more readable fonts) -->
-                        <div class="text-center my-1.5 min-h-[3.2rem] flex flex-col justify-center">
-                            <h4 class="font-black text-white text-sm sm:text-base tracking-tight leading-snug uppercase group-hover:text-[#d4a358] transition-colors break-words text-center px-0.5" 
-                                :title="dino.name">
-                                {{ dino.name }}
-                            </h4>
-                            <div class="flex items-center justify-center gap-1.5 text-xs sm:text-sm uppercase font-extrabold text-[#b89f7a] opacity-85 mt-1">
-                                <span>{{ translateType(dino.typ) }}</span>
-                                <span v-if="dino.hasMutations" class="text-emerald-400 font-black flex items-center gap-0.5">
-                                    • <i data-lucide="dna" class="w-3.5 h-3.5"></i> MUT
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Price Pill (Larger font) -->
-                        <div class="pt-2.5 mt-1.5 border-t border-[#d4a358]/10 flex items-center justify-between">
-                            <span class="text-[#b89f7a] font-bold uppercase text-xs sm:text-sm">Cena od</span>
-                            <span class="font-black text-[#d4a358] text-base sm:text-lg">
-                                {{ formatPrice(dino.minBasePrice) }} <span class="text-xs sm:text-sm text-[#b89f7a]">DD</span>
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ========================================== -->
-            <!-- VIEW 2: DINO CONFIGURATOR (3 COLUMNS)      -->
-            <!-- ========================================== -->
-            <div v-else class="max-w-[1500px] mx-auto space-y-6">
-
-                <!-- Breadcrumb Bar -->
-                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#d4a358]/15">
-                    <button @click="goHome" 
-                            class="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-[#1c1611] border border-[#d4a358]/20 hover:border-[#d4a358] text-[#b89f7a] hover:text-white text-sm font-black uppercase transition-all">
-                        <i data-lucide="arrow-left" class="w-5 h-5 text-[#d4a358]"></i> Powrót do katalogu
-                    </button>
-
-                    <div class="flex items-center gap-2">
-                        <button @click="copyLink" 
-                                title="Kopiuj bezpośredni link do tej konfiguracji"
-                                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1c1611] border border-[#d4a358]/20 hover:border-[#d4a358] text-[#b89f7a] hover:text-white text-sm font-black transition-all">
-                            <i data-lucide="share-2" class="w-4 h-4 text-[#d4a358]"></i>
-                            <span class="hidden sm:inline">Udostępnij link</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 3-Column Grid -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 xl:grid-cols-[300px_1fr_340px] gap-6 items-start">
-
-                    <!-- ========================================== -->
-                    <!-- COLUMN 1: VISUALS, BASE LEVEL & ADDONS     -->
-                    <!-- ========================================== -->
-                    <div class="lg:col-span-4 xl:col-span-1 space-y-4">
-                        
-                        <!-- Portrait Showcase Card -->
-                        <div class="glass-card rounded-3xl p-5 flex flex-col items-center relative overflow-hidden">
-                            <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(212,163,88,0.15),transparent_70%)]"></div>
-
-                            <!-- Badges Header -->
-                            <div class="w-full flex items-center justify-between gap-2 mb-3 z-10">
-                                <span class="px-2.5 py-1 rounded-md bg-[#d4a358]/20 text-[#d4a358] text-xs font-black uppercase tracking-wider border border-[#d4a358]/30">
-                                    {{ translateType(selectedDino.typ) }}
-                                </span>
-                                <span v-if="selectedDino.dlc" class="px-2.5 py-1 rounded-md bg-amber-900/40 text-amber-400 text-xs font-black uppercase border border-amber-500/30">
-                                    {{ translateDLC(selectedDino.dlc) }}
-                                </span>
-                            </div>
-
-                            <!-- Dino Image -->
-                            <div class="w-full aspect-square max-w-[220px] flex items-center justify-center p-3 z-10">
-                                <img v-if="getDinoImg(selectedDino.name)" 
-                                     :src="'ico/' + getDinoImg(selectedDino.name)" 
-                                     :alt="selectedDino.name"
-                                     class="w-full h-full object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.6)] invert brightness-200">
-                                <img v-else src="ui/raw.png" class="w-24 h-24 object-contain opacity-20 grayscale">
-                            </div>
-
-                            <!-- Name in Card (Full width, break-words, never clipped) -->
-                            <div class="w-full text-center z-10 mt-2 px-1">
-                                <h2 class="text-xl sm:text-2xl md:text-3xl font-black text-white uppercase tracking-tight leading-tight break-words">
-                                    {{ selectedDino.name }}
-                                </h2>
-                            </div>
-
-                            <!-- Kastrat Required Banner in Showcase -->
-                            <div v-if="isKastratRequired" 
-                                 class="w-full mt-3 py-2 px-3 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-400 text-center font-black uppercase text-xs sm:text-sm tracking-widest flex items-center justify-center gap-2 z-10 shadow-[0_0_15px_rgba(244,63,94,0.25)]">
-                                <i data-lucide="scissors" class="w-4 h-4 text-rose-400 shrink-0"></i>
-                                KASTRAT (WYMAGANY)
-                            </div>
-                        </div>
-
-                        <!-- Base Level Selector (if multiple bases available) -->
-                        <div v-if="baseVariants.length > 1" class="glass-panel p-4 sm:p-5 rounded-2xl space-y-2.5">
-                            <label class="text-xs sm:text-sm uppercase font-black tracking-wider text-[#b89f7a] block">
-                                Dostępne poziomy bazowe:
-                            </label>
-                            <div class="grid grid-cols-2 gap-2.5">
-                                <button v-for="(b, idx) in baseVariants" 
-                                        :key="'base-'+idx"
-                                        @click="preferredBaseIndex = idx"
-                                        :class="['px-3.5 py-2.5 rounded-xl text-sm font-black border transition-all text-center',
-                                                 preferredBaseIndex === idx ? 'bg-[#d4a358] border-[#d4a358] text-[#110e0a] shadow-[0_0_12px_rgba(212,163,88,0.4)]' : 'bg-[#1c1611] border-[#d4a358]/20 text-[#b89f7a] hover:border-[#d4a358]']">
-                                    Baza {{ b.LVL }} LVL
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Addons & Options: Płeć (Line 1), Kastrat (Line 2), Wiek (Line 3) -->
-                        <div class="glass-panel p-4 sm:p-5 rounded-2xl space-y-4">
-                            <label class="text-xs sm:text-sm uppercase font-black tracking-wider text-[#b89f7a] block">
-                                Opcje stworzenia:
-                            </label>
-
-                            <!-- Linia 1: Płeć (Samiec / Samica) -->
-                            <div class="space-y-1.5">
-                                <div class="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-[#b89f7a]">
-                                    <span>Płeć:</span>
-                                    <span v-if="selectedSex" class="text-[10px] text-[#d4a358] font-bold">Wybrano</span>
-                                    <span v-else class="text-[10px] text-[#b89f7a]/50 font-bold">Dowolna</span>
-                                </div>
-                                <div class="grid grid-cols-2 gap-2">
-                                    <!-- Samiec -->
-                                    <button type="button"
-                                            @click="toggleSex('samiec')"
-                                            :class="['h-11 px-2.5 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider border transition-all flex items-center justify-center gap-2 cursor-pointer',
-                                                     selectedSex === 'samiec' ? 'bg-sky-500/25 border-sky-400 text-sky-300 shadow-[0_0_12px_rgba(56,189,248,0.3)]' : 'bg-[#1c1611] border-[#d4a358]/20 text-[#b89f7a] hover:border-[#d4a358]/60 hover:text-white']"
-                                            title="Kliknij, aby wybrać lub odznaczyć">
-                                        <span class="text-sm font-black leading-none text-sky-400">♂</span>
-                                        <span>Samiec</span>
-                                    </button>
-
-                                    <!-- Samica -->
-                                    <button type="button"
-                                            @click="toggleSex('samica')"
-                                            :class="['h-11 px-2.5 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider border transition-all flex items-center justify-center gap-2 cursor-pointer',
-                                                     selectedSex === 'samica' ? 'bg-rose-500/25 border-rose-400 text-rose-300 shadow-[0_0_12px_rgba(244,63,94,0.3)]' : 'bg-[#1c1611] border-[#d4a358]/20 text-[#b89f7a] hover:border-[#d4a358]/60 hover:text-white']"
-                                            title="Kliknij, aby wybrać lub odznaczyć">
-                                        <span class="text-sm font-black leading-none text-rose-400">♀</span>
-                                        <span>Samica</span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Linia 2: Kastrat (Osobna linia na pełną szerokość, czysty 1-liniowy układ) -->
-                            <div class="space-y-1.5 pt-3 border-t border-[#d4a358]/10">
-                                <div class="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-[#b89f7a]">
-                                    <span>Kastracja:</span>
-                                    <span v-if="isKastratRequired" class="text-rose-400 font-bold">Wymóg dla +100 mut</span>
-                                    <span v-else class="text-[#b89f7a]/60 font-bold">Opcjonalna</span>
-                                </div>
-                                <button type="button"
-                                        @click="toggleKastrat"
-                                        :disabled="isKastratRequired"
-                                        :class="['w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider border transition-all flex items-center justify-between cursor-pointer',
-                                                 isKastratActive && !isKastratRequired ? 'bg-[#d4a358] border-[#d4a358] text-[#110e0a] shadow-[0_0_12px_rgba(212,163,88,0.35)]' : '',
-                                                 !isKastratActive ? 'bg-[#1c1611] border-[#d4a358]/20 text-[#b89f7a] hover:border-[#d4a358]/60 hover:text-white' : '',
-                                                 isKastratRequired ? 'bg-rose-500/15 border-rose-500/40 text-rose-300 opacity-90 cursor-not-allowed' : '']"
-                                        :title="isKastratRequired ? 'Kastrat wymagany (+100 mutacji)' : 'Kup jako kastrat (Rabat -20%)'">
-                                    <div class="flex items-center gap-2">
-                                        <i data-lucide="scissors" class="w-4 h-4 shrink-0" :class="isKastratActive && !isKastratRequired ? 'text-[#110e0a]' : (isKastratRequired ? 'text-rose-400' : 'text-[#d4a358]')"></i>
-                                        <span>{{ isKastratRequired ? 'Kastrat (Wymagany)' : 'Kup jako kastrat' }}</span>
-                                    </div>
-                                    <span :class="['text-[11px] font-black uppercase px-2 py-0.5 rounded-md whitespace-nowrap',
-                                                  isKastratActive && !isKastratRequired ? 'bg-black/20 text-[#110e0a]' : (isKastratRequired ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30')]">
-                                        {{ isKastratRequired ? 'Obowiązkowy' : '-20% Rabat' }}
-                                    </span>
-                                </button>
-                            </div>
-
-                            <!-- Linia 3: Wiek / Postać (Krótki nagłówek, symetryczne przyciski 1-liniowe) -->
-                            <div class="space-y-1.5 pt-3 border-t border-[#d4a358]/10">
-                                <div class="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-[#b89f7a]">
-                                    <span>Postać / Odbiór:</span>
-                                    <span class="text-emerald-400 font-bold">Bez dopłat (0 DD)</span>
-                                </div>
-                                <div class="grid grid-cols-2 gap-2">
-                                    <!-- Dorosły -->
-                                    <button type="button"
-                                            @click="toggleAge('dorosly')"
-                                            :class="['h-11 px-2 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider border transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap',
-                                                     selectedAge === 'dorosly' ? 'bg-[#d4a358] border-[#d4a358] text-[#110e0a] shadow-[0_0_12px_rgba(212,163,88,0.35)]' : 'bg-[#1c1611] border-[#d4a358]/20 text-[#b89f7a] hover:border-[#d4a358]/60 hover:text-white']"
-                                            title="Kliknij, aby wybrać lub odznaczyć">
-                                        <i data-lucide="sparkles" class="w-4 h-4 shrink-0" :class="selectedAge === 'dorosly' ? 'text-[#110e0a]' : 'text-[#d4a358]'"></i>
-                                        <span>Dorosły</span>
-                                    </button>
-
-                                    <!-- Do wyklucia -->
-                                    <button type="button"
-                                            @click="toggleAge('wyklucie')"
-                                            :class="['h-11 px-2 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider border transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap',
-                                                     selectedAge === 'wyklucie' ? 'bg-[#d4a358] border-[#d4a358] text-[#110e0a] shadow-[0_0_12px_rgba(212,163,88,0.35)]' : 'bg-[#1c1611] border-[#d4a358]/20 text-[#b89f7a] hover:border-[#d4a358]/60 hover:text-white']"
-                                            title="Kliknij, aby wybrać lub odznaczyć">
-                                        <i data-lucide="egg" class="w-4 h-4 shrink-0" :class="selectedAge === 'wyklucie' ? 'text-[#110e0a]' : 'text-[#d4a358]'"></i>
-                                        <span>Do wyklucia</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ========================================== -->
-                    <!-- COLUMN 2: CONFIGURATION & STATS            -->
-                    <!-- ========================================== -->
-                    <div class="lg:col-span-8 xl:col-span-1 space-y-6">
-
-                        <!-- STATS & MUTATIONS SECTION -->
-                        <div class="glass-panel stat-cards-container p-5 sm:p-6 rounded-3xl space-y-4">
-                            <div class="flex items-center justify-between pb-2 border-b border-[#d4a358]/15">
-                                <h3 class="text-base sm:text-lg font-black uppercase tracking-wider text-[#d4a358] flex items-center gap-2.5">
-                                    <i data-lucide="dna" class="w-5 h-5 text-[#d4a358]"></i>
-                                    STATYSTYKI I MUTACJE
-                                </h3>
-                                <button @click="resetConfig" 
-                                        class="text-xs sm:text-sm font-black text-[#b89f7a] hover:text-[#d4a358] uppercase transition-colors">
-                                    Wyczyść mutacje
-                                </button>
-                            </div>
-
-                            <!-- 6 Stat Cards Grid (Responsive auto-fit with min-width) -->
-                            <div class="stat-cards-grid">
-                                <div v-for="stat in mainStats" 
-                                     :key="'stat-card-'+stat.key" 
-                                     class="glass-card rounded-2xl p-4 flex flex-col justify-between space-y-3.5">
-                                    
-                                    <!-- Stat Header & Current Value -->
-                                    <div class="flex items-center justify-between gap-2.5">
-                                        <div class="flex items-center gap-2.5 min-w-0">
-                                            <img :src="'ui/' + stat.img" :alt="stat.label" class="w-5 h-5 object-contain shrink-0" :style="{ filter: stat.filter }">
-                                            <span class="text-sm sm:text-base font-black uppercase tracking-wider text-[#b89f7a] truncate">{{ stat.label }}</span>
-                                        </div>
-                                        <div class="text-right shrink-0">
-                                            <span class="text-2xl sm:text-3xl font-black text-white leading-none">
-                                                {{ getStatValue(stat).sum }}
-                                            </span>
-                                            <span v-if="getStatValue(stat).mut > 0" class="text-xs sm:text-sm font-black text-[#d4a358] ml-1.5">
-                                                (+{{ getStatValue(stat).mut }})
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    <!-- Mutation Segmented Pills (Symmetric, never wrapping onto 2 lines) -->
-                                    <div v-if="availableMutations(stat.key).length > 0" class="flex flex-nowrap items-center gap-1.5 pt-2 border-t border-[#d4a358]/10 min-h-[42px]">
-                                        <!-- Available mutation tiers for this dino -->
-                                        <button v-for="val in availableMutations(stat.key)" 
-                                                :key="stat.key + '-' + val"
-                                                @click="setStatMutation(stat.key, val)"
-                                                :class="['pill-btn flex-1 !py-1.5 !px-2 text-xs sm:text-sm font-black whitespace-nowrap justify-center text-center', selectedMutations[stat.mutKey] == val ? 'active' : '']">
-                                            +{{ val }}
-                                        </button>
-                                    </div>
-                                    <div v-else class="flex items-center pt-2 border-t border-[#d4a358]/10 min-h-[42px] text-xs font-bold text-[#b89f7a]/40 uppercase tracking-wider">
-                                        Brak mutacji
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ========================================== -->
-                    <!-- COLUMN 3: LIVE ORDER SUMMARY (STICKY)      -->
-                    <!-- ========================================== -->
-                    <div class="lg:col-span-12 xl:col-span-1 xl:sticky xl:top-[120px] space-y-4 order-summary-panel min-w-[320px]">
-                        <div class="glass-panel order-summary-panel p-6 sm:p-7 rounded-3xl border border-[#d4a358]/30 space-y-5 gold-glow min-w-[320px]">
-                            
-                            <!-- Header -->
-                            <div class="flex items-center gap-2.5 border-b border-[#d4a358]/20 pb-3.5">
-                                <i data-lucide="shopping-cart" class="w-5 h-5 text-[#d4a358]"></i>
-                                <h3 class="text-sm sm:text-base font-black uppercase tracking-widest text-white">Podsumowanie</h3>
-                            </div>
-
-                            <!-- Level Box -->
-                            <div class="bg-[#140f0b] p-4 sm:p-5 rounded-2xl border border-[#d4a358]/20 space-y-3">
-                                <div class="flex items-center justify-between">
-                                    <div>
-                                        <div class="text-xs font-black uppercase tracking-wider text-[#b89f7a]">Poziom Całkowity</div>
-                                        <div class="text-3xl sm:text-4xl font-black text-white leading-none mt-1.5">
-                                            {{ calculatedLevel }} <span class="text-sm sm:text-base text-[#d4a358] font-bold">LVL</span>
-                                        </div>
-                                    </div>
-                                    <div class="text-right text-xs sm:text-sm text-[#b89f7a] space-y-0.5">
-                                        <div>Baza: <strong class="text-white font-black">{{ baseLevel }}</strong></div>
-                                        <div v-if="selectionMutationTotal > 0">Mutacje: <strong class="text-[#d4a358] font-black">+{{ selectionMutationTotal }}</strong></div>
-                                    </div>
-                                </div>
-
-                                <!-- Kastrat Required Banner inside Level Box -->
-                                <div v-if="isKastratRequired" 
-                                     class="pt-3 border-t border-rose-500/20 flex items-center justify-center gap-2 text-rose-400 font-black text-xs sm:text-sm uppercase tracking-widest animate-pulse text-center">
-                                    <i data-lucide="scissors" class="w-4 h-4 text-rose-400 shrink-0"></i>
-                                    KASTRAT (WYMAGANY)
-                                </div>
-                            </div>
-
-                            <!-- Order Breakdown List: Płeć, Wiek, Kastrat -->
-                            <div v-if="selectedSex || selectedAge || (isKastratActive && !isKastratRequired)" class="space-y-2 text-xs sm:text-sm font-medium">
-                                <!-- Płeć -->
-                                <div v-if="selectedSex" class="flex justify-between items-center bg-[#1c1611] p-2.5 rounded-xl border border-[#d4a358]/20 text-[#b89f7a]">
-                                    <span class="flex items-center gap-2 font-bold uppercase text-xs">
-                                        <span>{{ selectedSex === 'samiec' ? '♂ Płeć: Samiec' : '♀ Płeć: Samica' }}</span>
-                                    </span>
-                                    <span class="text-emerald-400 font-bold uppercase text-[10px]">W cenie (0 DD)</span>
-                                </div>
-
-                                <!-- Wiek / Forma odbioru -->
-                                <div v-if="selectedAge" class="flex justify-between items-center bg-[#1c1611] p-2.5 rounded-xl border border-[#d4a358]/20 text-[#b89f7a]">
-                                    <span class="flex items-center gap-2 font-bold uppercase text-xs">
-                                        <i :data-lucide="selectedAge === 'dorosly' ? 'sparkles' : 'egg'" class="w-3.5 h-3.5 text-[#d4a358]"></i>
-                                        <span>{{ selectedAge === 'dorosly' ? 'Postać: Dorosły' : 'Postać: Do wyklucia' }}</span>
-                                    </span>
-                                    <span class="text-emerald-400 font-bold uppercase text-[10px]">W cenie (0 DD)</span>
-                                </div>
-
-                                <!-- Kastrat Rabat -->
-                                <div v-if="isKastratActive && !isKastratRequired" class="flex justify-between items-center text-emerald-300 bg-emerald-500/10 p-2.5 rounded-xl border border-emerald-500/20">
-                                    <span class="flex items-center gap-2 font-bold text-xs uppercase">
-                                        <i data-lucide="scissors" class="w-3.5 h-3.5"></i> Kastrat (Rabat -20%):
-                                    </span>
-                                    <strong class="font-black text-xs">-{{ formatPrice(kastratDiscount) }} DD</strong>
-                                </div>
-                            </div>
-
-                            <!-- Final Price Display -->
-                            <div class="pt-4 border-t border-[#d4a358]/20 text-center">
-                                <div class="text-xs sm:text-sm font-black uppercase tracking-wider text-[#b89f7a] mb-1.5">Cena Całkowita</div>
-                                <template v-if="!displayPrice.isCustom">
-                                    <div class="text-4xl sm:text-5xl font-black text-[#d4a358] leading-none tracking-tight">
-                                        {{ formatPrice(displayPrice.final) }} 
-                                        <span class="text-base sm:text-lg font-bold text-[#b89f7a]">DD</span>
-                                    </div>
-                                    <div class="text-xs text-emerald-400 font-bold uppercase mt-1.5">Stała cena z katalogu</div>
-                                </template>
-                                <template v-else>
-                                    <div class="text-2xl sm:text-3xl font-black text-white leading-none">
-                                        {{ formatPrice(displayPrice.min) }} - {{ formatPrice(displayPrice.sug) }} 
-                                        <span class="text-sm font-bold text-[#b89f7a]">DD</span>
-                                    </div>
-                                    <div class="text-xs text-amber-400/80 font-bold uppercase mt-1.5">Wycena indywidualna</div>
-                                </template>
-                            </div>
-
-                            <!-- Action Buttons & Availability Status -->
-                            <div class="space-y-3 pt-2">
-                                <!-- Variant Status Banner (Full width, single line) -->
-                                <div :class="['w-full py-2.5 px-3 rounded-xl text-center text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 border transition-all',
-                                              !displayPrice.isCustom ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.15)]' : 'bg-amber-500/15 border-amber-500/30 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.15)]']">
-                                    <span :class="['w-2 h-2 rounded-full shrink-0', !displayPrice.isCustom ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400']"></span>
-                                    <span>{{ !displayPrice.isCustom ? 'Gotowy wariant (odbiór 2-12h)' : 'Wariant custom' }}</span>
-                                </div>
-
-                                <button @click="copyOrder" 
-                                        class="btn-cta-gold w-full py-4 px-6 rounded-2xl flex items-center justify-center gap-2.5 text-sm sm:text-base font-black tracking-wider">
-                                    <i data-lucide="copy" class="w-5 h-5"></i>
-                                    Kopiuj zamówienie na Discord
-                                </button>
-                                <button @click="resetConfig" 
-                                        class="w-full py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 text-[#b89f7a] hover:text-white text-xs sm:text-sm font-bold uppercase transition-all">
-                                    Resetuj konfigurację
-                                </button>
-                            </div>
-
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-        </main>
-
-        <!-- ========================================== -->
-        <!-- MOBILE STICKY BOTTOM BAR (Dino view only)  -->
-        <!-- ========================================== -->
-        <div v-if="selectedDino" 
-             class="lg:hidden fixed bottom-0 left-0 right-0 glass-header border-t border-[#d4a358]/30 p-3.5 z-50 flex items-center justify-between gap-3 shadow-[0_-10px_25px_rgba(0,0,0,0.5)]">
-            <div class="leading-tight">
-                <div class="text-xs text-[#b89f7a] font-bold uppercase">Poziom: {{ calculatedLevel }} LVL</div>
-                <div class="text-xl sm:text-2xl font-black text-[#d4a358]">
-                    {{ formatPrice(displayPrice.final) }} <span class="text-xs text-[#b89f7a]">DD</span>
-                </div>
-            </div>
-            <button @click="copyOrder" 
-                    class="btn-cta-gold py-3 px-6 rounded-xl text-sm font-black flex items-center gap-2">
-                <i data-lucide="copy" class="w-4 h-4"></i>
-                Kopiuj
+<body class="antialiased font-medium">
+    <div id="app" v-cloak class="min-h-screen flex flex-col md:flex-row relative">
+        <!-- Mobile Header -->
+        <div class="md:hidden glass border-b border-[#3d2b1f] p-4 flex items-center justify-between sticky top-0 z-[60]">
+            <img src="ui/raw.png" alt="Haluszki Shop" class="h-12 logo-glow cursor-pointer" @click="goHome">
+            <button @click="isSidebarOpen = !isSidebarOpen" class="p-2 text-primary hover:bg-white/5 rounded-lg transition-colors">
+                <i :data-lucide="isSidebarOpen ? 'x' : 'menu'" class="w-6 h-6"></i>
             </button>
         </div>
 
-        <!-- ========================================== -->
-        <!-- TOAST FEEDBACK                             -->
-        <!-- ========================================== -->
-        <transition name="slide-up">
-            <div v-if="toast.show" 
-                 class="fixed bottom-6 right-6 bg-[#d4a358] text-[#110e0a] font-black text-xs uppercase tracking-wider px-5 py-3 rounded-xl shadow-2xl flex items-center gap-2 z-[9999] border border-white/20">
-                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                <span>{{ toast.message }}</span>
+        <!-- Sidebar Overlay (Mobile) -->
+        <div v-if="isSidebarOpen" @click="isSidebarOpen = false" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[45] md:hidden transition-all duration-300"></div>
+
+        <!-- Sidebar -->
+        <aside :class="['w-full md:w-80 glass border-r border-[#3d2b1f] flex flex-col h-screen fixed md:sticky top-0 left-0 z-[1000] transition-transform duration-300 ease-in-out md:translate-x-0', isSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0']" style="pointer-events: auto;">
+            <div class="p-6 pt-24 md:pt-6 border-b border-[#3d2b1f]">
+                <div class="hidden md:flex flex-col items-center mb-6">
+                    <img src="ui/raw.png" alt="Haluszki Shop" class="w-60 logo-glow mb-2 cursor-pointer" @click="goHome">
+                    <p class="text-[10px] text-primary uppercase tracking-[0.3em] font-black opacity-60 text-center">Professional Breeding Store</p>
+                </div>
+                <div class="mt-4 relative">
+                    <input type="text" v-model="searchQuery" placeholder="Szukaj stworzenia..." class="w-full bg-[#1a1510]/50 border border-[#d4a358]/20 rounded-xl py-3 px-4 pl-11 focus:outline-none focus:ring-2 focus:ring-[#d4a358]/50 text-sm transition-all focus:bg-[#1a1510] text-cream">
+                    <i data-lucide="search" class="absolute left-4 top-3.5 w-4 h-4 text-primary opacity-50"></i>
+                </div>
+                <!-- Price Filter -->
+                <div class="mt-5 glass p-3 rounded-xl border border-[#d4a358]/20">
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-[9px] uppercase font-black tracking-widest text-[#a68d60]">Maksymalna Cena</label>
+                        <span class="text-[10px] font-black text-[#d4a358]">{{ maxPriceFilter >= maxAvailablePrice ? 'Bez limitu' : formatPrice(maxPriceFilter) + ' DD' }}</span>
+                    </div>
+                    <input type="range" v-model.number="maxPriceFilter" min="500" :max="maxAvailablePrice" step="500" class="price-slider">
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-0.5">
+                <transition-group name="dino-list">
+                    <div v-for="dino in filteredDinos" :key="dino.name" @click="selectDino(dino.name)" :class="['group p-2 rounded-xl cursor-pointer transition-all flex items-center gap-4 border', selectedDinoName === dino.name ? 'bg-[#d4a358]/10 border-[#d4a358]/30 text-[#d4a358]' : 'hover:bg-white/5 border-transparent text-[#a68d60] hover:text-[#f5f5f5]']">
+                        <div :class="['w-14 h-14 rounded-xl flex items-center justify-center transition-all overflow-hidden border-2', selectedDinoName === dino.name ? 'border-[#d4a358] bg-[#d4a358]/20 shadow-[0_0_15px_rgba(212,163,88,0.2)]' : 'border-[#3d2b1f] bg-[#1a1510]']">
+                            <img v-if="getDinoImg(dino.name)" :src="'ico/' + getDinoImg(dino.name)" 
+                                 :class="['w-12 h-12 object-contain transform group-hover:scale-110 transition-transform', { 'invert brightness-200 opacity-80': selectedDinoName !== dino.name }]">
+                            <img v-else src="ui/raw.png" class="w-8 h-8 object-contain opacity-20 grayscale pointer-events-none">
+                        </div>
+                            <div class="flex-1 overflow-hidden">
+                                <div class="font-black text-sm truncate uppercase tracking-tight leading-none mb-1 flex items-center gap-1.5">
+                                    <span>{{ dino.name }}</span>
+                                    <span v-if="dino.isNew" class="px-1.5 py-0.5 rounded bg-amber-400 text-[#1a1510] text-[7.5px] font-black tracking-wider uppercase shadow-[0_0_8px_rgba(251,191,36,0.5)]">NOWOŚĆ</span>
+                                </div>
+                                <div class="text-[9px] flex items-center gap-2">
+                                    <span class="uppercase tracking-widest font-bold opacity-60">{{ translateType(dino.typ) }}</span>
+                                    <span v-if="hasMutations(dino)" class="flex items-center gap-1 text-[#d4a358] font-black">
+                                        <span class="w-1 h-1 bg-[#d4a358]/40 rounded-full"></span>
+                                        <i data-lucide="dna" class="w-3 h-3"></i>
+                                        <span class="uppercase text-[8px] tracking-tighter">Mutacje</span>
+                                    </span>
+                                </div>
+                            </div>
+                    </div>
+                </transition-group>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 min-w-0 p-4 md:p-12 overflow-y-auto custom-scrollbar relative z-0">
+            <transition name="slide-up">
+                <div v-if="selectedDino" class="max-w-5xl mx-auto space-y-6">
+                <!-- Back Button -->
+                <button @click="goHome" class="group flex items-center gap-3 px-4 py-2 rounded-xl bg-white/5 border border-white/10 hover:border-[#d4a358]/50 hover:bg-[#d4a358]/5 transition-all duration-300 btn-hover">
+                    <i data-lucide="arrow-left" class="w-5 h-5 text-primary group-hover:-translate-x-1 transition-transform"></i>
+                    <span class="text-[10px] font-black uppercase tracking-widest text-[#a68d60] group-hover:text-primary transition-colors">Powrót do katalogu</span>
+                </button>
+                <div class="flex flex-col lg:flex-row gap-8 items-start">
+                    <div class="w-full lg:w-2/5 group">
+                        <!-- Desktop Image -->
+                        <div class="hidden md:flex aspect-square glass rounded-3xl overflow-hidden relative items-center justify-center border-2 border-[#d4a358]/20 group-hover:border-[#d4a358]/40 transition-all duration-500 shadow-2xl pointer-events-none">
+                            <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(212,163,88,0.1),transparent)]"></div>
+                            
+                            <!-- Corner Ribbon for NOWOŚĆ -->
+                            <div v-if="selectedDino.isNew" class="absolute top-0 right-0 w-32 h-32 overflow-hidden pointer-events-none z-30">
+                                <div class="absolute top-[22px] right-[-32px] w-[140px] text-center rotate-45 bg-gradient-to-r from-amber-500 to-[#d4a358] text-[#1a1510] text-[9.5px] font-black tracking-[0.2em] py-1 shadow-[0_2px_12px_rgba(245,158,11,0.5)] border-y border-amber-300/40 flex items-center justify-center gap-1">
+                                    <i data-lucide="sparkles" class="w-2.5 h-2.5"></i> NOWOŚĆ
+                                </div>
+                            </div>
+
+                            <!-- Dynamic Scaling Dino Image (Much larger & centered) -->
+                            <div class="absolute inset-0 flex items-center justify-center p-3 pb-12 z-10">
+                                <img v-if="getDinoImg(selectedDinoName)" :src="'ico/' + getDinoImg(selectedDinoName)" class="w-full h-full max-w-[92%] max-h-[92%] object-contain drop-shadow-2xl transform group-hover:scale-105 transition-all duration-700 pointer-events-none">
+                                <img v-else src="ui/raw.png" class="w-48 h-48 object-contain opacity-5 grayscale pointer-events-none">
+                            </div>
+
+                            <!-- Bottom Info (Tags & Name) -->
+                            <div class="absolute bottom-6 left-6 right-6 z-20">
+                                <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                                    <span class="px-2 py-0.5 rounded bg-[#d4a358]/20 text-[#d4a358] text-[10px] font-black tracking-[0.2em] uppercase border border-[#d4a358]/30 backdrop-blur-sm">{{ translateType(selectedDino.typ) }}</span>
+                                    <span v-if="selectedDinoDLC" class="px-2 py-0.5 rounded bg-amber-900/40 text-amber-500 text-[10px] font-black tracking-[0.21em] uppercase border border-amber-500/30 whitespace-nowrap backdrop-blur-sm">{{ translateDLC(selectedDinoDLC) }}</span>
+                                </div>
+                                <h2 class="font-black text-white tracking-tighter uppercase leading-[0.95] drop-shadow-lg break-words" :style="{ fontSize: dinoNameFontSize }">{{ selectedDinoName }}</h2>
+                            </div>
+                        </div>
+
+                        <!-- Mobile Title Block -->
+                        <div class="md:hidden glass p-6 rounded-3xl border border-[#d4a358]/20 bg-gradient-to-br from-[#2a221a] to-[#1a1510] relative overflow-hidden">
+                            <!-- Mobile Corner Ribbon for NOWOŚĆ -->
+                            <div v-if="selectedDino.isNew" class="absolute top-0 right-0 w-28 h-28 overflow-hidden pointer-events-none z-20">
+                                <div class="absolute top-[18px] right-[-32px] w-[130px] text-center rotate-45 bg-gradient-to-r from-amber-500 to-[#d4a358] text-[#1a1510] text-[8.5px] font-black tracking-[0.2em] py-1 shadow-[0_2px_10px_rgba(245,158,11,0.5)] border-y border-amber-300/40 flex items-center justify-center gap-1">
+                                    <i data-lucide="sparkles" class="w-2.5 h-2.5"></i> NOWOŚĆ
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5 mb-3 pr-14">
+                                <span class="px-2 py-0.5 rounded bg-[#d4a358]/20 text-[#d4a358] text-[10px] font-black tracking-[0.2em] uppercase border border-[#d4a358]/30">{{ translateType(selectedDino.typ) }}</span>
+                                <span v-if="selectedDinoDLC" class="px-2 py-0.5 rounded bg-amber-900/40 text-amber-500 text-[10px] font-black tracking-[0.21em] uppercase border border-amber-500/30 whitespace-nowrap">{{ translateDLC(selectedDinoDLC) }}</span>
+                            </div>
+                            <h2 class="font-black text-white tracking-tighter uppercase leading-[0.95] break-words" :style="{ fontSize: dinoNameFontSize }">{{ selectedDinoName }}</h2>
+                        </div>
+                        <div class="mt-6 space-y-3">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="glass p-5 rounded-2xl border-l-4 border-[#d4a358] relative flex flex-col justify-center items-center text-center">
+                                    <label class="text-[10px] text-[#a68d60] uppercase font-black tracking-widest block mb-1">Poziom Całkowity (LVL)</label>
+                                    <div class="text-4xl font-black text-white leading-none">{{ calculatedLevel }}</div>
+                                    <div v-if="isKastratActive" class="text-xs text-red-500 font-black uppercase tracking-[0.2em] mt-2 border-t border-red-500/20 pt-2 animate-pulse w-full">KASTRAT</div>
+                                    <div class="text-[9px] text-[#d4a358]/60 mt-2 uppercase font-bold" v-if="baseLevel">Baza: {{ baseLevel }} + Mutacje: {{ selectionMutationTotal }}</div>
+                                </div>
+                                <div class="glass p-5 rounded-2xl border-l-4 border-amber-600 relative overflow-hidden flex flex-col justify-center text-center">
+                                    <template v-if="bestMatchVariant">
+                                        <label class="text-[10px] text-[#a68d60] uppercase font-black tracking-widest block mb-1">Cena</label>
+                                        <div class="text-4xl font-black text-amber-400 leading-none">
+                                            {{ displayPrice.final }} 
+                                            <span class="text-sm font-bold text-[#a68d60] ml-1">DD</span>
+                                        </div>
+                                        <div class="text-[8px] text-emerald-500/60 mt-1 uppercase font-bold">Stała cena z katalogu</div>
+                                    </template>
+                                    <template v-else>
+                                        <div class="space-y-4">
+                                            <div>
+                                                <div class="text-[9px] text-[#d4a358]/60 uppercase font-black mb-1">Cena Minimalna</div>
+                                                <div class="text-3xl font-black text-white leading-none">
+                                                    {{ displayPrice.min }} <span class="text-xs font-bold text-[#a68d60]">DD</span>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <div class="text-[9px] text-[#a68d60] uppercase font-black mb-1">Cena Sugerowana</div>
+                                                <div class="text-2xl font-black text-amber-400/80 leading-none">
+                                                    {{ displayPrice.sug }} <span class="text-xs font-bold text-[#a68d60]">DD</span>
+                                                </div>
+                                            </div>
+                                            <div class="text-[8px] text-[#a68d60] mt-1 opacity-60 uppercase font-bold">Cena bazowa: {{ pricingInfo.baseSpeciesPrice }} DD</div>
+                                        </div>
+                                    </template>
+                                    <div v-if="isKastratSelected" class="text-[8px] text-red-500/80 font-black uppercase mt-2">-20% Zrabatowano </div>
+                                </div>
+                            </div>
+
+                            <!-- Variant & Kastrat Controls Integrated -->                            <div class="glass p-4 rounded-2xl space-y-4">
+                                <div v-if="baseVariants.length > 1">
+                                    <label class="text-[9px] text-[#a68d60] uppercase font-black tracking-widest block mb-2 text-center">Wybierz Bazę (LVL):</label>
+                                    <div class="flex flex-wrap gap-2 justify-center">
+                                        <button v-for="(v, idx) in baseVariants" :key="idx" 
+                                                @click="preferredBaseIndex = idx"
+                                                class="px-3 py-1.5 rounded-lg text-[10px] font-black border-2 transition-all duration-300"
+                                                :class="preferredBaseIndex === idx ? 'bg-[#d4a358] border-[#d4a358] text-black shadow-[0_0_15px_rgba(212,163,88,0.3)]' : 'bg-transparent border-[#d4a358]/30 text-[#d4a358] hover:border-[#d4a358]'">
+                                            {{ v.LVL }}
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                                    <button @click="toggleKastrat" 
+                                            :disabled="isKastratRequired"
+                                            class="flex items-center gap-3 px-4 py-3 w-full rounded-xl border-2 transition-all duration-300 group justify-center"
+                                            :class="{
+                                                'bg-[#d4a358] border-[#d4a358] text-black shadow-[0_0_15px_rgba(212,163,88,0.2)]': isKastratSelected && !isKastratRequired,
+                                                'bg-transparent border-[#d4a358]/30 text-[#d4a358] hover:border-[#d4a358]': !isKastratSelected && !isKastratRequired,
+                                                'bg-white/5 border-white/10 text-white/20 grayscale pointer-events-none': isKastratRequired
+                                            }">
+                                        <i data-lucide="scissors" class="w-5 h-5 shrink-0" :class="isKastratSelected ? 'text-black' : 'opacity-40'"></i>
+                                        <div class="flex flex-col items-start leading-none text-left">
+                                            <span class="text-[10px] font-black uppercase tracking-widest">{{ (isKastratRequired || bestMatchVariant?.KASTRAT) ? 'Kastracja Wymagana' : 'Kupno jako kastrat' }}</span>
+                                            <span v-if="!isKastratRequired" class="text-[8px] font-bold opacity-70 mt-0.5 uppercase">Rabat -20% </span>
+                                            <span v-else class="text-[8px] font-bold opacity-40 mt-0.5 uppercase">Brak rabatu (Skonfigurowany kastrat)</span>
+                                        </div>
+                                    </button>
+
+                                    <button @click="isSaddleSelected = !isSaddleSelected" 
+                                            :disabled="!selectedDino.hasSaddle"
+                                            class="flex items-center gap-3 px-4 py-3 w-full rounded-xl border-2 transition-all duration-300 group justify-center"
+                                            :class="{
+                                                'bg-[#d4a358] border-[#d4a358] text-black shadow-[0_0_15px_rgba(212,163,88,0.2)]': isSaddleSelected && selectedDino.hasSaddle,
+                                                'bg-transparent border-[#d4a358]/30 text-[#d4a358] hover:border-[#d4a358]': !isSaddleSelected && selectedDino.hasSaddle,
+                                                'bg-white/5 border-white/10 text-white/20 grayscale pointer-events-none': !selectedDino.hasSaddle
+                                            }">
+                                        <i data-lucide="shield" class="w-5 h-5 shrink-0" :class="isSaddleSelected ? 'text-black' : 'opacity-40'"></i>
+                                        <div class="flex flex-col items-start leading-none text-left">
+                                            <span class="text-[10px] font-black uppercase tracking-widest">Siodło MAX Armor</span>
+                                            <span v-if="selectedDino.hasSaddle" class="text-[8px] font-bold opacity-70 mt-0.5 uppercase">Dopłata +600 DD</span>
+                                            <span v-else class="text-[8px] font-bold opacity-40 mt-0.5 uppercase">Niedostępne dla gatunku</span>
+                                        </div>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex-1 w-full space-y-6">
+
+                        <div class="glass p-6 rounded-3xl border border-[#d4a358]/20 bg-gradient-to-br from-[#2a221a] to-[#1a1510]">
+                            <h3 class="text-xl font-black uppercase tracking-wider mb-8 flex items-center gap-3"><i data-lucide="dna" class="text-primary w-6 h-6"></i>STATYSTYKI I MUTACJE</h3>
+                            <div class="grid grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-6">
+                                <div v-for="stat in mainStats" :key="stat.key" class="glass-stat p-4 md:p-6 rounded-2xl border border-white/5 flex flex-col justify-between hover:border-white/10 transition-colors">
+                                    <div class="mb-4 md:mb-6">
+                                        <div class="flex flex-col gap-1 mb-2">
+                                            <div class="flex items-center gap-2">
+                                                <img :src="'ui/' + stat.img" class="w-5 h-5 object-contain" :style="{ filter: stat.filter }">
+                                                <span class="text-[10px] uppercase font-black tracking-[0.2em] text-[#a68d60]">{{ stat.label }}</span>
+                                            </div>
+                                            <div class="text-white font-black text-3xl md:text-4xl leading-none tracking-tighter">{{ getStatValue(stat).base }}</div>
+                                        </div>
+                                        <div v-if="getStatValue(stat).mut > 0" class="text-[10px] text-[#d4a358] font-black uppercase tracking-tighter bg-[#d4a358]/10 py-1 px-2 rounded inline-block">
+                                            +{{ getStatValue(stat).mut }} MUTACJE ({{ getStatValue(stat).sum }})
+                                        </div>
+                                    </div>
+                                    <div class="space-y-2">
+                                        <div v-for="val in availableMutations(stat.key)" :key="val" @click="toggleMutation(stat.key, val)" :class="['mut-checkbox-inline', selectedMutations[stat.mutKey] === val ? 'active' : '']">
+                                            <div class="checkbox-box-small flex-shrink-0"><span v-if="selectedMutations[stat.mutKey] === val">X</span></div>
+                                            <div class="text-[13px] font-black uppercase tracking-tight flex-1 flex flex-wrap justify-center items-center gap-x-1 text-center leading-tight">
+                                                <span>+{{ val }} PKT</span>
+                                                <span class="opacity-60 font-bold" v-if="getMutationCost(val) > 0">[+{{ getMutationCost(val) }} DD]</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div v-if="!bestMatchVariant" class="p-4 rounded-2xl bg-red-900/20 border border-red-500/30 text-red-500 text-xs font-bold text-center">Uwaga: Wybrana kombinacja statystyk nie jest dostępna jako stały wariant. Skontaktuj się ze sprzedawcą w celu wyceny indywidualnej.</div>
+                        <div v-else class="p-4 rounded-2xl bg-emerald-900/20 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center justify-center text-center">
+                            Wariant dostępny w ciągu 2-12h
+                            <span v-if="bestMatchVariant.KASTRAT" class="bg-red-500 text-white px-2 py-0.5 rounded text-[10px] ml-2 font-black uppercase tracking-widest">KASTRAT</span>
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-4">
+                            <button @click="copyOrder" class="btn-primary flex-1 py-5 px-8 rounded-2xl font-black text-[#1a1510] flex items-center justify-center uppercase tracking-widest text-sm shadow-xl disabled:opacity-30 disabled:cursor-not-allowed btn-hover">Kopiuj Zamówienie</button>
+                            <button @click="resetFilters" class="glass py-5 px-8 rounded-2xl font-black text-cream flex items-center justify-center hover:bg-white/5 transition-colors uppercase tracking-widest text-sm border-2 border-[#d4a358]/20 btn-hover">Resetuj</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </transition>
 
+            <transition name="fade">
+                <div v-if="!selectedDino" class="h-full">
+                <div class="mb-8 glass p-6 rounded-3xl border border-[#d4a358]/20 bg-gradient-to-br from-[#2a221a] to-[#1a1510]">
+                    <h2 class="text-2xl font-black text-white uppercase tracking-tighter mb-2">Witamy w Haluszki Shop</h2>
+                    <p class="text-[#a68d60] mb-2">Przeglądaj, porównuj i zamawiaj wyjątkowe stwory wprost z ARK: Survival Ascended.</p>
+                    <ul class="list-disc list-inside text-[#f5f5f5] text-sm space-y-1">
+                        <li>Wybierz gatunek z listy po lewej stronie.</li>
+                        <li>Sprawdź warianty i mutacje — dobieraj parametry pod swoje potrzeby.</li>
+                        <li>Kopiuj zamówienie jednym kliknięciem i wyślij do sprzedawcy.</li>
+                    </ul>
+                    <p class="text-xs text-[#a68d60] mt-3">Wskazówka: użyj wyszukiwania, aby szybko odnaleźć konkretne stworzenie.</p>
+                </div>
+                <div class="mb-12">
+                    <h2 class="text-3xl font-black text-white uppercase tracking-tighter mb-2">Poznaj nasze Stworzenia</h2>
+                    <p class="text-[#a68d60] font-bold uppercase text-[10px] tracking-[0.2em]">Haluszki Shop - Mroczne zakamarki</p>
+                </div>
+
+                <!-- Filtry Kategorii i Sortowanie -->
+                <div class="flex flex-wrap items-center gap-2 mb-8 w-full">
+                    <button @click="selectedCategory = null" 
+                            :class="['px-4 py-2 rounded-xl font-bold uppercase text-[10px] tracking-widest transition-all flex items-center gap-2 btn-hover', 
+                                     selectedCategory === null ? 'bg-[#d4a358] text-[#1a1510]' : 'glass text-white/60 hover:text-white hover:bg-white/5']">
+                        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Wszystkie
+                    </button>
+                    <button @click="selectedCategory = 'new'" 
+                            :class="['px-4 py-2 rounded-xl font-bold uppercase text-[10px] tracking-widest transition-all flex items-center gap-2 btn-hover border', 
+                                     selectedCategory === 'new' ? 'bg-amber-400 text-[#1a1510] border-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.3)]' : 'glass text-amber-400/80 border-amber-400/30 hover:text-amber-300 hover:bg-amber-400/10']">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Nowości
+                    </button>
+                    <button @click="selectedCategory = 'mutated'" 
+                            :class="['px-4 py-2 rounded-xl font-bold uppercase text-[10px] tracking-widest transition-all flex items-center gap-2 btn-hover', 
+                                     selectedCategory === 'mutated' ? 'bg-[#d4a358] text-[#1a1510]' : 'glass text-white/60 hover:text-white hover:bg-white/5']">
+                        <i data-lucide="dna" class="w-3.5 h-3.5"></i> Mutowane
+                    </button>
+                    <button @click="selectedCategory = 'gryzak'" 
+                            :class="['px-4 py-2 rounded-xl font-bold uppercase text-[10px] tracking-widest transition-all flex items-center gap-2 btn-hover', 
+                                     selectedCategory === 'gryzak' ? 'bg-[#d4a358] text-[#1a1510]' : 'glass text-white/60 hover:text-white hover:bg-white/5']">
+                        <i data-lucide="swords" class="w-3.5 h-3.5"></i> Bojowe
+                    </button>
+                    <button @click="selectedCategory = 'zbieracz'" 
+                            :class="['px-4 py-2 rounded-xl font-bold uppercase text-[10px] tracking-widest transition-all flex items-center gap-2 btn-hover', 
+                                     selectedCategory === 'zbieracz' ? 'bg-[#d4a358] text-[#1a1510]' : 'glass text-white/60 hover:text-white hover:bg-white/5']">
+                        <i data-lucide="pickaxe" class="w-3.5 h-3.5"></i> Użytkowe
+                    </button>
+                    <button @click="selectedCategory = 'latacz'" 
+                            :class="['px-4 py-2 rounded-xl font-bold uppercase text-[10px] tracking-widest transition-all flex items-center gap-2 btn-hover', 
+                                     selectedCategory === 'latacz' ? 'bg-[#d4a358] text-[#1a1510]' : 'glass text-white/60 hover:text-white hover:bg-white/5']">
+                        <i data-lucide="wind" class="w-3.5 h-3.5"></i> Latające
+                    </button>
+                    <button @click="selectedCategory = 'wodny'" 
+                            :class="['px-4 py-2 rounded-xl font-bold uppercase text-[10px] tracking-widest transition-all flex items-center gap-2 btn-hover', 
+                                     selectedCategory === 'wodny' ? 'bg-[#d4a358] text-[#1a1510]' : 'glass text-white/60 hover:text-white hover:bg-white/5']">
+                        <i data-lucide="waves" class="w-3.5 h-3.5"></i> Wodne
+                    </button>
+                    <button @click="selectedCategory = 'pet'" 
+                            :class="['px-4 py-2 rounded-xl font-bold uppercase text-[10px] tracking-widest transition-all flex items-center gap-2 btn-hover', 
+                                     selectedCategory === 'pet' ? 'bg-[#d4a358] text-[#1a1510]' : 'glass text-white/60 hover:text-white hover:bg-white/5']">
+                        <i data-lucide="heart" class="w-3.5 h-3.5"></i> Towarzysze
+                    </button>
+
+                    <div class="h-6 w-px bg-[#d4a358]/20 mx-2 hidden lg:block"></div>
+
+                    <!-- Sortowanie jako przyciski -->
+                    <div class="flex items-center gap-1.5 w-full lg:w-auto mt-2 lg:mt-0">
+                        <span class="text-[9px] text-[#a68d60] font-bold uppercase tracking-widest mr-1">Sortuj:</span>
+                        <button @click="sortBy = 'alpha'" 
+                                :class="['px-3 py-2 rounded-xl font-bold uppercase text-[10px] tracking-widest transition-all btn-hover', 
+                                         sortBy === 'alpha' ? 'bg-[#d4a358] text-[#1a1510]' : 'glass text-white/60 hover:text-white hover:bg-white/5']">
+                            A-Z
+                        </button>
+                        <button @click="sortBy = 'lvl'" 
+                                :class="['px-3 py-2 rounded-xl font-bold uppercase text-[10px] tracking-widest transition-all btn-hover', 
+                                         sortBy === 'lvl' ? 'bg-[#d4a358] text-[#1a1510]' : 'glass text-white/60 hover:text-white hover:bg-white/5']">
+                            LVL
+                        </button>
+                        <button @click="sortBy = 'price'" 
+                                :class="['px-3 py-2 rounded-xl font-bold uppercase text-[10px] tracking-widest transition-all btn-hover', 
+                                         sortBy === 'price' ? 'bg-[#d4a358] text-[#1a1510]' : 'glass text-white/60 hover:text-white hover:bg-white/5']">
+                            Cena
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Skeleton Screen -->
+                <div v-if="isLoading" class="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2 sm:gap-4 justify-items-center">
+                    <div v-for="i in 12" :key="'skeleton-'+i" 
+                         class="glass w-full max-w-[140px] p-2 rounded-2xl border border-[#d4a358]/10 flex flex-col items-center gap-2">
+                        <div class="w-20 h-20 rounded-xl bg-[#1a1510] border border-[#d4a358]/10 shimmer"></div>
+                        <div class="h-4 w-20 rounded bg-[#1a1510] shimmer"></div>
+                        <div class="h-3 w-12 rounded bg-[#1a1510] opacity-50 shimmer"></div>
+                    </div>
+                </div>
+
+                <!-- Dinosaur Gallery -->
+                <transition-group 
+                    v-if="!isLoading"
+                    name="list" 
+                    tag="div" 
+                    class="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2 sm:gap-4 justify-items-center"
+                >
+                    <div v-for="dino in filteredDinos" :key="dino.name" @click="selectDino(dino.name)" 
+                         class="glass group w-full max-w-[140px] p-2 rounded-2xl border border-[#d4a358]/10 hover:border-[#d4a358]/40 hover-card cursor-pointer flex flex-col items-center text-center gap-2">
+                        
+                        <div class="w-20 h-20 rounded-xl bg-[#1a1510] border border-[#d4a358]/10 flex items-center justify-center overflow-hidden transition-all relative">
+                            <img v-if="getDinoImg(dino.name)" :src="'ico/' + getDinoImg(dino.name)" class="w-16 h-16 object-contain transform group-hover:scale-110 transition-all duration-700 invert brightness-200 opacity-80 group-hover:opacity-100">
+                            <img v-else src="ui/raw.png" class="w-12 h-12 object-contain opacity-10 grayscale pointer-events-none">
+                            
+                            <!-- Nowość Badge -->
+                            <div v-if="dino.isNew" class="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-gradient-to-r from-amber-500 to-[#d4a358] text-[#1a1510] font-black text-[7.5px] leading-none tracking-wider shadow-[0_0_8px_rgba(245,158,11,0.6)] flex items-center gap-0.5 z-10">
+                                <i data-lucide="sparkles" class="w-2 h-2"></i>
+                                <span>NOWOŚĆ</span>
+                            </div>
+                            
+                            <!-- Base Level Badge -->
+                            <div v-if="dino.maxBaseLevel > 0" class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-lg bg-[#1a1510] border-2 border-[#d4a358]/40 text-[#d4a358] font-bold text-[9px] leading-none tracking-tighter">
+                                {{ dino.maxBaseLevel }}
+                            </div>
+                        </div>
+                        
+                        <div class="w-full">
+                            <div class="font-black text-white uppercase text-[8px] sm:text-[10px] md:text-[11px] lg:text-xs tracking-tight mb-1 group-hover:text-[#d4a358] transition-colors w-full px-1 overflow-wrap-anywhere" 
+                                 style="hyphens: none; word-wrap: break-word; overflow-wrap: break-word;"
+                                 v-html="hyphenateName(dino.name)"></div>
+                            <div class="text-[8px] text-[#a68d60] uppercase font-bold tracking-widest opacity-60">{{ translateType(dino.typ) }}</div>
+                        </div>
+
+                        <!-- Hover Stats Lightbox -->
+                        <div v-if="dino.maxBaseLevel > 0 || dino.hasMutations" 
+                             class="absolute inset-0 z-20 opacity-0 group-hover:opacity-100 transition-all duration-300 pointer-events-none">
+                            <div class="absolute inset-0 bg-[#1a1510]/95 backdrop-blur-md rounded-[15px] border-2 border-[#d4a358]/50 flex flex-col items-center justify-center p-2.5 scale-95 group-hover:scale-100 transition-all duration-300">
+                                <div class="w-full flex justify-between items-center mb-2 border-b border-[#d4a358]/20 pb-1.5">
+                                    <span class="text-[8px] text-[#d4a358] font-black uppercase tracking-wider">STATYSTYKI</span>
+                                    <div v-if="dino.hasMutations" class="flex items-center gap-0.5 bg-[#d4a358] text-[#1a1510] px-1 py-0.5 rounded">
+                                        <i data-lucide="dna" class="w-2.5 h-2.5"></i>
+                                        <span class="text-[7px] font-black uppercase">MUT</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="grid grid-cols-2 gap-x-2 gap-y-1.5 w-full">
+                                    <div v-for="stat in mainStats" :key="stat.key" class="flex items-center gap-1.5">
+                                        <img :src="'ui/' + stat.img" class="w-3.5 h-3.5 object-contain" :style="{ filter: stat.filter }">
+                                        <span class="text-[10px] font-black text-white leading-none whitespace-nowrap">{{ dino.representativeStats[stat.key] || '0' }}</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="mt-2.5 pt-1.5 border-t border-[#d4a358]/10 w-full flex justify-between items-center px-0.5">
+                                    <span class="text-[8px] text-[#a68d60] font-bold uppercase tracking-tighter">CENA</span>
+                                    <span v-if="dino.maxBasePrice > 0" class="text-[8px] text-[#d4a358] font-black">{{ formatPrice(dino.maxBasePrice) }} DD</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </transition-group>
+
+                <div v-if="filteredDinos.length === 0" class="flex flex-col items-center justify-center py-20 text-center">
+                    <div class="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mb-4">
+                        <i data-lucide="search-x" class="w-8 h-8 text-[#a68d60] opacity-40"></i>
+                    </div>
+                    <div class="text-[#a68d60] font-black uppercase tracking-widest text-sm">Nie znaleziono stworzeń</div>
+                    <div class="text-[10px] text-[#a68d60]/40 font-bold mt-1">Spróbuj zmienić parametry wyszukiwania</div>
+                </div>
+            </div>
+        </transition>
+            <transition name="fade">
+                <div v-if="toast.show" class="fixed bottom-10 right-10 bg-[#d4a358] text-[#1a1510] px-8 py-4 rounded-2xl flex items-center gap-4 z-[2000] shadow-2xl border-2 border-white/20"><i data-lucide="check-circle-2" class="w-6 h-6"></i><span class="font-black uppercase tracking-widest text-sm">{{ toast.message }}</span></div>
+            </transition>
+        </main>
     </div>
 
-    <!-- Scripts -->
     <script src="icon_mapping.js"></script>
     <script src="ark_data.js"></script>
-    <script src="shop_list_data.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

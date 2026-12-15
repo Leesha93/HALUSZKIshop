@@ -756,16 +756,7 @@ createApp({
             catch (e) { try { if (url.startsWith('#')) window.location.hash = url; } catch (e2) {} }
         };
 
-        const updateUrl = (isNewDino = false) => {
-            if (isApplyingUrl || isLoading.value) return;
-            const originalTitle = 'HALUSZKIshop — Sklepik Stworzeń ARK | Mroczne Zakamarki';
-            if (!selectedDinoName.value) {
-                document.title = originalTitle;
-                if (isFileProto()) { if (window.location.hash) setHistory(window.location.pathname, false); }
-                else if (window.location.pathname !== getBasePath() || window.location.hash || window.location.search) setHistory(getBasePath(), false);
-                return;
-            }
-            document.title = `${selectedDinoName.value} | HALUSZKIshop`;
+        const buildConfigSegments = () => {
             const segments = [];
             if (preferredBaseIndex.value > 0) segments.push('b' + preferredBaseIndex.value);
             const mutParts = [];
@@ -776,6 +767,20 @@ createApp({
             if (mutParts.length) segments.push(mutParts.join('-'));
             const flags = isKastratSelected.value ? 'k' : '';
             if (flags) segments.push(flags);
+            return segments;
+        };
+
+        const updateUrl = (isNewDino = false) => {
+            if (isApplyingUrl || isLoading.value) return;
+            const originalTitle = 'HALUSZKIshop — Sklepik Stworzeń ARK | Mroczne Zakamarki';
+            if (!selectedDinoName.value) {
+                document.title = originalTitle;
+                if (isFileProto()) { if (window.location.hash) setHistory(window.location.pathname, false); }
+                else if (window.location.pathname !== getBasePath() || window.location.hash || window.location.search) setHistory(getBasePath(), false);
+                return;
+            }
+            document.title = `${selectedDinoName.value} | HALUSZKIshop`;
+            const segments = buildConfigSegments();
             const slug = slugOf(selectedDinoName.value);
             const target = isFileProto()
                 ? '#' + slug + (segments.length ? '/' + segments.join('/') : '')
@@ -880,7 +885,7 @@ createApp({
 
             const availabilityText = isCustom ? 'Wycena indywidualna / realizacja na zamówienie' : 'Gotowy wariant z katalogu (2-12h)';
 
-            const previewUrl = isFileProto() ? window.location.href : `https://leesha93.github.io/HALUSZKIshop/d/${slugOf(selectedDinoName.value)}/`;
+            const previewUrl = isFileProto() ? window.location.href : `https://leesha93.github.io/HALUSZKIshop/d/${slugOf(selectedDinoName.value)}/${buildConfigSegments().length ? '#' + buildConfigSegments().join('/') : ''}`;
             const text = 
 `📦 **HALUSZKI SHOP — ZAMÓWIENIE**
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━

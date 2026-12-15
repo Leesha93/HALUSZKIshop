@@ -14,3 +14,7 @@ generuj_screeny.bat
 package.json
 package-lock.json
 /d/
+# Python i pliki tymczasowe Excela
+__pycache__/
+*.pyc
+~$*.xlsx

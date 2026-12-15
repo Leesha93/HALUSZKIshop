@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT_DIR = path.resolve(__dirname, '..', '..');
+const DATA_JS_PATH = path.join(ROOT_DIR, 'shop_list_data.js');
 const CSV_PATH = path.join(ROOT_DIR, 'shop_list.csv');
 const ICON_MAP_PATH = path.join(ROOT_DIR, 'icon_mapping.js');
 const ICO_DIR = path.join(ROOT_DIR, 'ico');
@@ -166,16 +167,31 @@ const TYPE_NAMES = {
     'pet': 'Towarzysz'
 };
 
+function loadShopRows() {
+    if (fs.existsSync(DATA_JS_PATH)) {
+        const content = fs.readFileSync(DATA_JS_PATH, 'utf8');
+        try {
+            const fn = new Function(content + '; return SHOP_LIST_DATA;');
+            const rows = fn();
+            if (Array.isArray(rows)) {
+                return rows.filter(r => r && r.DINEK);
+            }
+        } catch (e) {
+            console.warn('Nie udało się wczytać shop_list_data.js, próba użycia shop_list.csv:', e.message);
+        }
+    }
+    if (fs.existsSync(CSV_PATH)) {
+        const csvContent = fs.readFileSync(CSV_PATH, 'utf8');
+        return parseCsv(csvContent);
+    }
+    console.error('Brak pliku shop_list_data.js oraz shop_list.csv!');
+    process.exit(1);
+}
+
 function main() {
     console.log('--- Rozpoczynanie generowania podglądów stworzeń ---');
-    
-    if (!fs.existsSync(CSV_PATH)) {
-        console.error('Brak pliku shop_list.csv!');
-        process.exit(1);
-    }
 
-    const csvContent = fs.readFileSync(CSV_PATH, 'utf8');
-    const rows = parseCsv(csvContent);
+    const rows = loadShopRows();
     const iconMapping = loadIconMapping();
     const availableIcons = fs.existsSync(ICO_DIR) ? fs.readdirSync(ICO_DIR) : [];
 

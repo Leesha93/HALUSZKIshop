@@ -1,5 +1,5 @@
 // Plik wygenerowany automatycznie przez update_shop.py z shop_list.xlsx
-// Liczba pozycji: 212
+// Liczba pozycji: 213
 const SHOP_LIST_DATA = [
   {
     "DINEK": "ACROCANTHOSAURUS",
@@ -4659,6 +4659,28 @@ const SHOP_LIST_DATA = [
     "OX": "106",
     "mut OX": "",
     "FOOD": "128",
+    "mut FOOD": "",
+    "KASTRAT": "",
+    "DLC": "",
+    "NOWOSC": "",
+    "SIODLO MAX": ""
+  },
+  {
+    "DINEK": "TROODON",
+    "CENA": "2500",
+    "typ": "pet",
+    "LVL": "700",
+    "HP": "131",
+    "mut HP": "",
+    "STAM": "112",
+    "mut STAM": "",
+    "WH": "110",
+    "mut WH": "",
+    "DMG": "124",
+    "mut DMG": "",
+    "OX": "102",
+    "mut OX": "",
+    "FOOD": "120",
     "mut FOOD": "",
     "KASTRAT": "",
     "DLC": "",

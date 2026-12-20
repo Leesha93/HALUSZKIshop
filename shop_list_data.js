@@ -3787,7 +3787,7 @@ const SHOP_LIST_DATA = [
   },
   {
     "DINEK": "REX-S",
-    "CENA": "8500",
+    "CENA": "8000",
     "typ": "gryzak",
     "LVL": "820",
     "HP": "145",

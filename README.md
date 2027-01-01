@@ -8,7 +8,7 @@ Interaktywny sklep i konfigurator zamówień stworzeń do gry ARK: Survival Asce
 - **3-kolumnowy konfigurator**: portret i opcje (płeć, postać, kastrat z rabatem -20%), warianty katalogowe i statystyki z mutacjami, przyklejone podsumowanie zamówienia z poziomem, dostępnością i ceną.
 - **Gotowe zestawy 1 klik** oraz ręczny wybór mutacji dla każdej z 6 statystyk. Cena pochodzi z katalogu albo z wyceny indywidualnej; cen pojedynczych mutacji nie wyliczamy.
 - **Linki do konfiguracji**: `/d/<slug>/#b1/hp98-stam98/k` (baza, mutacje, kastrat). Ten sam link trafia do skopiowanego zamówienia jako „Podgląd”, a odnośnik wklejony na Discordzie ma kartę podglądu (Open Graph).
-- **Koszyk**: panel z prawej, do 10 sztuk. „Zamów” wysyła listę do funkcji Supabase `zamowienie`, która liczy ceny, pilnuje limitów i wysyła priv od bota z przyciskiem „Zrealizowane” (`discord-przycisk`). Próba: privy dostaje tylko admin (`TYLKO_ADMIN` w funkcji).
+- **Koszyk**: panel z prawej, do 10 sztuk. „Zamów” wysyła listę do funkcji Supabase `zamowienie`, która liczy ceny, pilnuje limitów i wysyła priv od bota z przyciskiem „Zrealizowane” (`discord-przycisk`). Privy dostają wszyscy aktywni członkowie tribu.
 - **Kopiowanie zamówienia**: sformatowany tekst gotowy do wklejenia na Discordzie.
 - **Responsywny interfejs**: dolny pasek z ceną i przyciskiem kopiowania na telefonach, przyklejone podsumowanie na desktopie.
 

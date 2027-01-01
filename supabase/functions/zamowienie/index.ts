@@ -1,7 +1,7 @@
 // Zamówienie z koszyka sklepiku. Publiczne (verify_jwt = false), więc samo pilnuje danych i limitów.
 // Ceny gotowych wariantów bierze z tabeli `oferty`, a tribowi dopisuje minimalną z kalkulatora serwera.
-// Próba: privy dostaje tylko admin. Po potwierdzeniu ustawić TYLKO_ADMIN na false.
-const TYLKO_ADMIN = true;
+// Privy dostają wszyscy aktywni członkowie tribu; TYLKO_ADMIN = true zawęża je do admina na czas prób.
+const TYLKO_ADMIN = false;
 const STATS = ["HP", "STAM", "WH", "DMG", "OX", "FOOD"];
 const STAT_PL: Record<string, string> = { HP: "zdrowie", STAM: "stamina", WH: "waga", DMG: "obrażenia", OX: "tlen", FOOD: "jedzenie" };
 const CORS = {

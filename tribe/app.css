@@ -83,7 +83,8 @@ select { color-scheme: dark; }
 .stat-input.mut { border-color: rgba(240, 171, 252, 0.2); }
 .stat-input.mut:focus { border-color: #f0abfc; }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
-[v-cloak] { display: none; }
+/* !important, bo klasa .flex z Tailwinda jest równie mocna i odsłaniała surowe szablony podczas ładowania */
+[v-cloak] { display: none !important; }
 .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
 .custom-scrollbar::-webkit-scrollbar-track { background: rgba(20, 16, 12, 0.5); }
 .custom-scrollbar::-webkit-scrollbar-thumb {

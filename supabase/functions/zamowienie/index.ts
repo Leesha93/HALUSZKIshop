@@ -103,32 +103,41 @@ function readItem(p: Row, offers: Row[]) {
 }
 type Item = NonNullable<ReturnType<typeof readItem>>;
 
-function describe(i: Item) {
-  const details = [
-    `${i.lvl} LVL`,
-    STATS.filter((s) => i.mut[s]).map((s) => `${STAT_PL[s]} +${i.mut[s]}`).join(", ") || "bez mutacji",
-    i.plec && (i.plec === "samiec" ? "samiec" : "samica"),
-    i.wiek && (i.wiek === "dorosly" ? "dorosły" : "do wyklucia"),
-    i.kastrat && (i.wymuszony ? "kastrat (wymagany)" : "kastrat"),
-  ].filter(Boolean).join(" · ");
-  const price = i.z_oferty ? `cena z oferty ${range(i.min, i.max)}/szt.` : `spoza listy ${range(i.min, i.max)}/szt.`;
-  const floor = i.minimalna === null
-    ? "minimalna do sprawdzenia"
-    : `minimalna z kalkulatora ${fmt(i.minimalna)} DD` + (i.min < i.minimalna ? " ⚠️ PONIŻEJ MINIMUM" : "");
-  return `**${i.ile}× ${i.dino}** · ${details}\n${price} · ${floor}`;
+// Jedna pozycja = jeden embed (ramka), w stylu skopiowanego zamówienia ze sklepiku.
+// Discord: do 10 embedów i 6000 znaków na wiadomość, a zamówienie ma do 10 sztuk, więc mieści się w jednej.
+function embed(i: Item) {
+  // kolejność jak w sklepiku
+  const muts = ["HP", "DMG", "STAM", "WH", "OX", "FOOD"].filter((s) => i.mut[s]);
+  const total = muts.reduce((sum, s) => sum + i.mut[s], 0);
+  const below = i.minimalna !== null && i.min < i.minimalna;
+  const price = i.min === i.max ? `${fmt(i.min)} DD` : `${fmt(i.min)} – ${fmt(i.max)} DD`;
+  const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+  const blocks = [
+    [
+      i.ile > 1 && `🔢 **Ilość:** ${i.ile}`,
+      `📊 **Poziom całkowity:** ${i.lvl} LVL (Baza: ${i.baza} LVL)`,
+      `💰 **Cena:** ${price}${i.ile > 1 ? " za sztukę" : ""}${i.z_oferty ? "" : " (Wycena automatyczna)"}`,
+      i.minimalna === null
+        ? "🧮 **Cena minimalna:** do sprawdzenia"
+        : `🧮 **Cena minimalna (kalkulator):** ${fmt(i.minimalna)} DD`,
+      below && "⚠️ **PONIŻEJ MINIMUM**",
+      i.plec && `🧬 **Płeć:** ${i.plec === "samiec" ? "Samiec ♂" : "Samica ♀"}`,
+      i.wiek && `🐣 **Postać:** ${i.wiek === "dorosly" ? "Dorosły" : "Do wyklucia na miejscu"}`,
+      i.kastrat && `✂️ **Kastrat:** TAK${i.wymuszony ? " (Wymagany)" : ""}`,
+    ],
+    muts.length
+      ? [`🛠️ **Konfiguracja mutacji (+${total} pkt):**`, ...muts.map((s) => `• **${cap(STAT_PL[s])}:** +${i.mut[s]} pkt`)]
+      : ["🛠️ **Mutacje:** brak"],
+  ];
+  return {
+    title: `🦖 Stworzenie: ${i.dino}`,
+    description: blocks.map((b) => b.filter(Boolean).join("\n")).join("\n\n"),
+    // pasek z boku: czerwony poniżej minimum, żółty spoza listy, zielony gotowy wariant
+    color: below ? 0xed4245 : i.z_oferty ? 0x57f287 : 0xfee75c,
+  };
 }
 
-// Discord przyjmuje do 2000 znaków na wiadomość; przycisk idzie pod ostatnią
-function chunks(blocks: string[]) {
-  const out = [""];
-  for (const b of blocks) {
-    if (out[out.length - 1].length + b.length > 1800) out.push("");
-    out[out.length - 1] += (out[out.length - 1] ? "\n\n" : "") + b;
-  }
-  return out;
-}
-
-async function notify(id: number, texts: string[], adminOnly: boolean) {
+async function notify(id: number, content: string, embeds: unknown[], adminOnly: boolean) {
   const members: Row[] = await db(`czlonkowie?select=discord_id&aktywny=is.true${adminOnly ? "&rola=eq.admin" : ""}`);
   const discord = async (path: string, body: unknown) => {
     const res = await fetch("https://discord.com/api/v10" + path, {
@@ -142,19 +151,16 @@ async function notify(id: number, texts: string[], adminOnly: boolean) {
   };
   const results = await Promise.allSettled(members.map(async (m) => {
     const dm = await discord("/users/@me/channels", { recipient_id: m.discord_id });
-    for (const [n, content] of texts.entries()) {
-      await discord(`/channels/${dm.id}/messages`, {
-        content,
-        allowed_mentions: { parse: [] },
-        components: n === texts.length - 1
-          ? [{ type: 1, components: [
-            { type: 2, style: 1, label: "Przygotowane", custom_id: `przygotowane:${id}` },
-            { type: 2, style: 3, label: "Zrealizowane", custom_id: `zrealizowane:${id}` },
-            { type: 2, style: 4, label: "Anuluj zamówienie", custom_id: `anuluj:${id}` },
-          ] }]
-          : [],
-      });
-    }
+    await discord(`/channels/${dm.id}/messages`, {
+      content,
+      embeds,
+      allowed_mentions: { parse: [] },
+      components: [{ type: 1, components: [
+        { type: 2, style: 1, label: "Przygotowane", custom_id: `przygotowane:${id}` },
+        { type: 2, style: 3, label: "Zrealizowane", custom_id: `zrealizowane:${id}` },
+        { type: 2, style: 4, label: "Anuluj zamówienie", custom_id: `anuluj:${id}` },
+      ] }],
+    });
   }));
   results.forEach((r) => r.status === "rejected" && console.error(r.reason));
   return results.some((r) => r.status === "fulfilled");
@@ -222,11 +228,14 @@ Deno.serve(async (req: Request) => {
     }));
     await db(`zamowienia?id=eq.${saved.numer}`, { method: "PATCH", body: JSON.stringify({ pozycje: order }) });
 
-    const sent = await notify(saved.numer, chunks([
-      `📦 **Zamówienie nr ${saved.numer}**\nNick: \`${nick}\``,
-      ...order.map(describe),
-      `**Suma: ${range(sumMin, sumMax)}**`,
-    ]), TYLKO_ADMIN || (bot && /^pr[óo]ba/i.test(nick)));
+    // Nagłówek i suma zostają w treści (widać je w podglądzie powiadomienia na telefonie);
+    // przyciski w discord-przycisk zmieniają tylko treść, więc ramki z pozycjami zostają.
+    const sent = await notify(
+      saved.numer,
+      `📦 **HALUSZKI SHOP — ZAMÓWIENIE nr ${saved.numer}**\nNick: \`${nick}\`\n💰 **Suma: ${range(sumMin, sumMax)}**`,
+      order.map(embed),
+      TYLKO_ADMIN || (bot && /^pr[óo]ba/i.test(nick)),
+    );
     return json({ numer: saved.numer, wyslano: sent });
   } catch (e) {
     console.error(e);

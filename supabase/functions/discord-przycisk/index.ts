@@ -1,5 +1,6 @@
 // Przyciski „Przygotowane”, „Zrealizowane” i „Anuluj zamówienie” pod privem bota.
-// „Przygotowane” i anulowanie powiadamiają resztę tribu; na stałe w bazie zostaje dopiero zrealizowane.
+// Każde z nich powiadamia resztę tribu; na stałe w bazie zostaje dopiero zrealizowane.
+// Po zrealizowaniu i anulowaniu bot gasi też przyciski pod wcześniejszymi privami o tym zamówieniu.
 // Anulowane ma status 'nowe' i pozycje[0].anulowal, więc znika samo po 14 dniach jak niezrealizowane.
 // Discord wywołuje tę funkcję (verify_jwt = false),
 // więc jedyną przepustką jest podpis Discorda, a klikać może tylko aktywny członek tribu.
@@ -41,14 +42,18 @@ const openButtons = (id: string, prepared: boolean) => row(
 // type 7: podmienia wiadomość, pod którą kliknięto
 const update = (content: string, components: unknown[]) => json({ type: 7, data: { content: content.slice(0, 2000), components } });
 
-// Priv do reszty tribu (bez klikającego)
-async function notify(clicker: string, content: string, components: unknown[]) {
-  const members: { discord_id: string }[] = await db(`czlonkowie?select=discord_id&aktywny=is.true&discord_id=neq.${clicker}`);
-  const discord = async (path: string, body: unknown) => {
+// Priv do reszty tribu (bez klikającego). Gdy podane jest `close`, u wszystkich dopisuje tę linię
+// i zabiera przyciski pod starszymi privami o zamówieniu (poza klikniętą wiadomością).
+async function notify(
+  clicker: string, content: string, components: unknown[],
+  close?: { id: string; line: string; clicked: string },
+) {
+  const members: { discord_id: string }[] = await db("czlonkowie?select=discord_id&aktywny=is.true");
+  const discord = async (path: string, body?: unknown, method = body ? "POST" : "GET") => {
     const res = await fetch("https://discord.com/api/v10" + path, {
-      method: "POST",
+      method,
       headers: { Authorization: `Bot ${env("DISCORD_BOT_TOKEN")}`, "Content-Type": "application/json", "User-Agent": "DiscordBot (https://discord.com, 1.0)" },
-      body: JSON.stringify(body),
+      body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) throw new Error(`Discord ${res.status}: ${await res.text()}`);
@@ -56,9 +61,21 @@ async function notify(clicker: string, content: string, components: unknown[]) {
   };
   const results = await Promise.allSettled(members.map(async (m) => {
     const dm = await discord("/users/@me/channels", { recipient_id: m.discord_id });
-    await discord(`/channels/${dm.id}/messages`, {
-      content, allowed_mentions: { parse: [] }, components,
-    });
+    // Najpierw powiadomienie, bo jest ważniejsze niż gaszenie starych przycisków
+    if (m.discord_id !== clicker) {
+      await discord(`/channels/${dm.id}/messages`, { content, allowed_mentions: { parse: [] }, components });
+    }
+    if (!close) return;
+    // deno-lint-ignore no-explicit-any
+    const history: any[] = await discord(`/channels/${dm.id}/messages?limit=100`);
+    for (const msg of history) {
+      // deno-lint-ignore no-explicit-any
+      const ids: string[] = (msg.components ?? []).flatMap((r: any) => r.components ?? []).map((c: any) => c.custom_id ?? "");
+      if (msg.id === close.clicked || !ids.some((c) => c.endsWith(`:${close.id}`))) continue;
+      await discord(`/channels/${dm.id}/messages/${msg.id}`, {
+        content: `${msg.content}\n\n${close.line}`.slice(0, 2000), allowed_mentions: { parse: [] }, components: [],
+      }, "PATCH");
+    }
   }));
   results.forEach((r) => r.status === "rejected" && console.error(r.reason));
 }
@@ -109,8 +126,11 @@ Deno.serve(async (req: Request) => {
     if (action === "wroc") return update(body.message.content, openButtons(id, Boolean(first.przygotowal)));
 
     // Discord czeka na odpowiedź tylko 3 s, więc privy idą w tle
-    const tell = (content: string, components: unknown[]) =>
-      EdgeRuntime.waitUntil(notify(user, `${content}\nNick: \`${current.nick}\``, components).catch(console.error));
+    const tell = (content: string, components: unknown[], line?: string) =>
+      EdgeRuntime.waitUntil(notify(
+        user, `${content}\nNick: \`${current.nick}\``, components,
+        line ? { id, line, clicked: String(body.message.id) } : undefined,
+      ).catch(console.error));
 
     if (action === "przygotowane") {
       // Kto przygotował, zapisujemy przy pierwszej pozycji. Filtr pilnuje, żeby powiadomienie poszło tylko raz.
@@ -133,7 +153,12 @@ Deno.serve(async (req: Request) => {
         ? { pozycje: [{ ...first, anulowal: member.nick }, ...rest], odcisk: `anulowane:${id}` }
         : { status: "zrealizowane", zrealizowano: new Date().toISOString(), zrealizowal: member.nick }),
     });
-    if (cancel && changed) tell(`❌ **Zamówienie nr ${id} anulowane** (${member.nick})`, []);
+    // `changed` jest tylko przy pierwszym kliknięciu, więc powiadomienie idzie raz
+    if (changed) {
+      const [icon, word] = cancel ? ["❌", "anulowane"] : ["✅", "zrealizowane"];
+      tell(`${icon} **Zamówienie nr ${id} ${word}** (${member.nick})`, [],
+        `${icon} ${cancel ? "Anulowane" : "Zrealizowane"} (${member.nick})`);
+    }
     const after = changed ?? await read();
     return after ? closed(after) || reply("Nie udało się, kliknij jeszcze raz.") : gone();
   } catch (e) {

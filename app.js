@@ -859,6 +859,26 @@ createApp({
             updateUrl(false);
         };
 
+        // --- Koszyk ---
+        const koszyk = useKoszyk({ showToast: msg => showToast(msg), formatPrice });
+        const addSelectedToCart = () => {
+            if (!selectedDino.value) return;
+            const p = displayPrice.value;
+            const mut = {};
+            mainStats.forEach(s => mut[s.key] = parseInt(selectedMutations.value[s.mutKey]) || 0);
+            koszyk.addToCart({
+                dino: selectedDinoName.value,
+                baza: baseLevel.value,
+                lvl: calculatedLevel.value,
+                mut,
+                kastrat: isKastratActive.value,
+                plec: selectedSex.value,
+                wiek: selectedAge.value,
+                min: p.isCustom ? p.min : p.final,
+                sug: p.isCustom ? p.sug : p.final
+            });
+        };
+
         // --- Eksport zamówienia do Discorda ---
         const copyOrder = () => {
             if (!selectedDino.value) return;
@@ -1019,7 +1039,8 @@ ${extras}${mutsText}
             calculatedLevel, selectionMutationTotal, displayPrice, mainStats, isMobileSummaryOpen, showPriceFilterModal,
             selectDino, goHome, setStatMutation, toggleKastrat, applyPreset, resetConfig,
             getStatValue, availableMutations, formatPrice, translateType, translateDLC, getDinoImg, copyOrder, copyLink,
-            onSearchInput, resetAllFilters, selectedMutations, bestMatchVariant
+            onSearchInput, resetAllFilters, selectedMutations, bestMatchVariant,
+            ...koszyk, addSelectedToCart
         };
     }
 }).mount('#app');

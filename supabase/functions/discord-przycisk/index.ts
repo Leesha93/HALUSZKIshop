@@ -44,17 +44,18 @@ const openButtons = (id: string, prepared: boolean) => row(
 // type 7: podmienia wiadomość, pod którą kliknięto
 const update = (content: string, components: unknown[]) => json({ type: 7, data: { content: content.slice(0, 2000), components } });
 
-const STATS = ["HP", "STAM", "WH", "DMG", "OX", "FOOD"];
 const isTest = (nick: string) => /^pr[óo]ba/i.test(nick);
 
-// Kod ze sklepiku (koszyk.js, orderCode): dino~ile~baza~mutacje~flagi~min~sug, pozycje po średniku
+// Kod ze sklepiku (koszyk.js, orderCode): dino~ile~baza~mutacje~flagi~min~sug, pozycje po średniku.
+// Mutacje idą w kolejności MAIN_STATS z app.js, innej niż STATS.
+const CODE_STATS = ["HP", "DMG", "STAM", "WH", "OX", "FOOD"];
 const readCode = (text: string) =>
   [...text.matchAll(/HZ1:([^`\n]+)/g)].flatMap((m) => m[1].split(";")).map((part) => {
     const [dino, ile, baza, muts = "", flags = "", min, sug] = part.split("~");
     const points = muts.split(".");
     return {
       dino, ile: Number(ile), baza: Number(baza),
-      mut: Object.fromEntries(STATS.map((s, i) => [s, Number(points[i] ?? 0)])),
+      mut: Object.fromEntries(CODE_STATS.map((s, i) => [s, Number(points[i] ?? 0)])),
       kastrat: flags.includes("k"),
       plec: flags.includes("s") ? "samiec" : flags.includes("f") ? "samica" : null,
       wiek: flags.includes("d") ? "dorosly" : flags.includes("w") ? "wyklucie" : null,

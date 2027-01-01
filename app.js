@@ -145,7 +145,8 @@ const translateDLC = (dlc) => {
         'LC': 'Lost Colony',
         'FT': 'Fantastic Tames',
         'ToF': 'Tides of Fortune',
-        'AST': 'Astraeos'
+        'AST': 'Astraeos',
+        'DT': 'Dragontopia'
     };
     return dlcMap[dlc] || dlc;
 };

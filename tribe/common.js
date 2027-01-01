@@ -35,6 +35,22 @@ const statColumns = (stats, mut) => Object.fromEntries(STAT_KEYS.flatMap(k => [
     ['mut_' + k.toLowerCase(), Number(mut?.[k]) || 0]
 ]));
 
+const must = async query => {
+    const { data, error } = await query;
+    if (error) throw error;
+    return data;
+};
+
+// Zdejmuje dino z łącznika ('w_laczniku') albo z listy ('na_liscie'). Kasuje je dopiero, gdy nie ma go też w tym drugim miejscu.
+async function takeOff(ids, place) {
+    const other = place === 'w_laczniku' ? 'na_liscie' : 'w_laczniku';
+    for (let i = 0; i < ids.length; i += 200) {
+        const part = ids.slice(i, i + 200);
+        await must(db.from('dino').delete().in('id', part).eq(other, false));
+        await must(db.from('dino').update({ [place]: false }).in('id', part));
+    }
+}
+
 function showBootError(err) {
     console.error(err);
     document.getElementById('boot').textContent = 'Nie udało się wczytać danych. Odśwież stronę za chwilę.';

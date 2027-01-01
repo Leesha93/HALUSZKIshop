@@ -20,7 +20,8 @@ function startApp(me, speciesRows, dinoRows, offerRows) {
         setup() {
             const isAdmin = me.rola === 'admin';
             const species = ref(speciesRows);
-            const dinos = ref(dinoRows);
+            const allDinos = ref(dinoRows); // razem z tymi, które są tylko w łączniku
+            const dinos = computed(() => allDinos.value.filter(d => d.na_liscie));
             const offers = ref(offerRows);
             const tab = ref('dino');
             const search = ref('');
@@ -45,12 +46,7 @@ function startApp(me, speciesRows, dinoRows, offerRows) {
                     say(known[e.code] || 'Nie udało się zapisać. Sprawdź internet i spróbuj ponownie.', true);
                 } finally { busy.value = false; }
             };
-            const must = async query => {
-                const { data, error } = await query;
-                if (error) throw error;
-                return data;
-            };
-            const reloadDinos = async () => { dinos.value = await loadAll('dino', '*'); };
+            const reloadDinos = async () => { allDinos.value = await loadAll('dino', '*'); };
             const reloadOffers = async () => { offers.value = await loadAll('oferty', '*'); };
             const reloadSpecies = async () => { species.value = await loadSpecies(); };
 
@@ -92,7 +88,7 @@ function startApp(me, speciesRows, dinoRows, offerRows) {
             });
             const removeDino = d => {
                 if (!confirm(`Usunąć ${d.g.gatunek} ${d.g.wariant} „${d.nazwa}” z listy tribu?`)) return;
-                run(async () => { await must(db.from('dino').delete().eq('id', d.id)); await reloadDinos(); say('Usunięto.'); });
+                run(async () => { await takeOff([d.id], 'na_liscie'); await reloadDinos(); say('Usunięto.'); });
             };
 
             // Plik JSON z eksportu łącznika: dodaje dino, których jeszcze nie ma na liście
@@ -106,8 +102,8 @@ function startApp(me, speciesRows, dinoRows, offerRows) {
                     if (!Array.isArray(groups)) return say('To nie jest plik z eksportu łącznika.', true);
                     await reloadDinos();
                     const key = d => JSON.stringify([d.gatunek_id, d.nazwa, d.plec, ...COLUMNS.map(c => d[c])]);
-                    const have = new Set(dinos.value.map(key));
-                    const fresh = [], unknown = new Set();
+                    const have = new Map(allDinos.value.map(d => [key(d), d]));
+                    const fresh = [], show = [], unknown = new Set();
                     let skipped = 0;
                     for (const group of groups) {
                         const specimens = Array.isArray(group?.specimens) ? group.specimens : [];
@@ -116,14 +112,16 @@ function startApp(me, speciesRows, dinoRows, offerRows) {
                         for (const s of specimens) {
                             const sex = clean(s.sex)[0];
                             const d = { gatunek_id: g.id, nazwa: s.name || 'Dino', plec: sex === 'M' || sex === 'F' ? sex : '', ...statColumns(s.stats, s.mut) };
-                            if (have.has(key(d))) { skipped++; continue; }
-                            have.add(key(d));
+                            const same = have.get(key(d));
+                            if (same) { if (same.na_liscie || show.includes(same.id)) skipped++; else show.push(same.id); continue; }
+                            have.set(key(d), { na_liscie: true });
                             fresh.push(d);
                         }
                     }
+                    if (show.length) await must(db.from('dino').update({ na_liscie: true }).in('id', show));
                     if (fresh.length) await must(db.from('dino').insert(fresh));
                     await reloadDinos();
-                    say(`Dodano: ${fresh.length}.` + (skipped ? ` Już były na liście: ${skipped}.` : '')
+                    say(`Dodano: ${fresh.length + show.length}.` + (skipped ? ` Już były na liście: ${skipped}.` : '')
                         + (unknown.size ? ` Pominięto, bo nie ma ich w zakładce Gatunki: ${[...unknown].join(', ')}.` : ''), unknown.size > 0);
                 });
             };

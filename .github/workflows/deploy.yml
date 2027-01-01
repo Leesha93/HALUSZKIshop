@@ -37,6 +37,10 @@ jobs:
       - name: Wygeneruj podglądy stworzeń
         run: node .github/scripts/generate_previews.js
 
+      # Przeglądarka trzyma stare pliki do 10 minut; numer wersji pilnuje, żeby nie mieszała ich z nową stroną
+      - name: Oznacz wersję plików Strefy tribu
+        run: sed -i -E "s/((src|href)=\"[^\":]+\.(js|css))\"/\1?v=${GITHUB_SHA::8}\"/" tribe/index.html tribe/*/index.html
+
       - name: Konfiguracja GitHub Pages
         uses: actions/configure-pages@v5
 

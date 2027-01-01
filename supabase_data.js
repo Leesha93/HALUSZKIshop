@@ -1,7 +1,7 @@
 // Pobieranie ofert z Supabase. Używane przez sklepik (przeglądarka) i przy publikacji strony (Node).
 // Klucz "publishable" (anon) jest publiczny z założenia: pozwala tylko czytać tabelę ofert.
 const SUPABASE_URL = 'https://pkngrfgvdgqypxeooxos.supabase.co';
-const SUPABASE_KEY = '';
+const SUPABASE_KEY = 'sb_publishable_bfH49wv7mo2BO2XyZnEiyQ_eBRY8Uw5';
 
 // Wiersz z tabeli `oferty` -> format, którego oczekuje sklepik
 function mapOffer(row) {

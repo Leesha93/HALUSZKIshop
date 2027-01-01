@@ -230,7 +230,7 @@
                             
                             <img v-if="getDinoImg(dino.name)" 
                                  :src="'ico/' + getDinoImg(dino.name)" 
-                                 :alt="dino.name"
+                                 alt=""
                                  class="w-16 h-16 sm:w-20 sm:h-20 object-contain transform group-hover:scale-110 transition-transform duration-500 drop-shadow-md invert brightness-200 opacity-80 group-hover:opacity-100">
                             <img v-else src="ui/raw.png" class="w-10 h-10 object-contain opacity-20 grayscale">
 
@@ -312,7 +312,7 @@
                             <div class="w-full aspect-square max-w-[220px] flex items-center justify-center p-3 z-10">
                                 <img v-if="getDinoImg(selectedDino.name)" 
                                      :src="'ico/' + getDinoImg(selectedDino.name)" 
-                                     :alt="selectedDino.name"
+                                     alt=""
                                      class="w-full h-full object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.6)] invert brightness-200">
                                 <img v-else src="ui/raw.png" class="w-24 h-24 object-contain opacity-20 grayscale">
                             </div>
@@ -509,7 +509,7 @@
                                     <!-- Stat Header & Current Value -->
                                     <div class="flex items-center justify-between gap-2.5">
                                         <div class="flex items-center gap-2.5 min-w-0">
-                                            <img :src="'ui/' + stat.img" :alt="stat.label" class="w-5 h-5 object-contain shrink-0" :style="{ filter: stat.filter }">
+                                            <img :src="'ui/' + stat.img" alt="" class="w-5 h-5 object-contain shrink-0" :style="{ filter: stat.filter }">
                                             <span class="text-sm sm:text-base font-black uppercase tracking-wider text-[#b89f7a] truncate">{{ stat.label }}</span>
                                         </div>
                                         <div class="text-right shrink-0 tabular-nums">

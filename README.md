@@ -20,6 +20,7 @@ Interaktywny sklep i konfigurator zamówień stworzeń do gry ARK: Survival Asce
 - `shop_list_data.js` – kopia zapasowa ofert (`SHOP_LIST_DATA`), **generowana przy publikacji**, nie edytuj ręcznie
 - `ark_data.js` – rejestr cen minimalnych i specyfikacji wariantów (`DINO_REGISTRY`)
 - `icon_mapping.js` – powiązania nazw stworzeń z ikonami
+- `tribe/` – Strefa tribu: logowanie przez Discorda (Supabase Auth) tylko dla osób z tabeli `czlonkowie`; `supabase-js.min.js` to kopia biblioteki 2.121.0
 - `ico/` – ikony portretowe gatunków
 - `ui/` – grafiki interfejsu (logo `raw.png`, ikony statystyk `30px-*.webp`)
 - `.github/scripts/generate_previews.js` – generuje strony podglądu `d/<slug>/` dla każdego stworzenia (uruchamiany w GitHub Actions)

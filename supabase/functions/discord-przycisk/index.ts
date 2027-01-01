@@ -1,5 +1,6 @@
 // Przyciski „Przygotowane” i „Zrealizowane” pod privem bota.
-// „Przygotowane” tylko powiadamia resztę tribu; na stałe w bazie zostaje dopiero zrealizowane. Discord wywołuje tę funkcję (verify_jwt = false),
+// „Przygotowane” tylko powiadamia resztę tribu; na stałe w bazie zostaje dopiero zrealizowane.
+// Discord wywołuje tę funkcję (verify_jwt = false),
 // więc jedyną przepustką jest podpis Discorda, a klikać może tylko aktywny członek tribu.
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 const env = (k: string) => Deno.env.get(k)!.trim();

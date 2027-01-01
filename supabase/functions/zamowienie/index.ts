@@ -173,6 +173,8 @@ Deno.serve(async (req: Request) => {
     if (nick.length < 2 || nick.length > 32 || /[\x00-\x1f`@<>]|:\/\/|discord\.gg/i.test(nick)) {
       return json({ error: "Wpisz nick z Discorda (2–32 znaki, bez linków i oznaczeń)." }, 400);
     }
+    // Prywatny kod klienta do „Moje zamówienia”; zapisujemy tylko skrót
+    const code = typeof body.kod === "string" && /^[0-9a-f]{32}$/.test(body.kod) ? body.kod : null;
     const list = Array.isArray(body.pozycje) ? body.pozycje : [];
     const [offers, species]: Row[][] = await Promise.all([
       db("oferty?select=*"),
@@ -196,6 +198,10 @@ Deno.serve(async (req: Request) => {
     if (saved.blad === "za_szybko") return json({ error: "Poczekaj 2 minuty przed kolejnym zamówieniem." }, 429);
     if (saved.blad) return json({ error: "Limit zamówień na dziś. Skopiuj zamówienie i wyślij je na Discordzie." }, 429);
     if (saved.powtorka) return json({ numer: saved.numer, wyslano: true });
+    // Od razu, żeby zamówienie było widać u klienta, zanim policzy się kalkulator i wyjdą privy
+    if (code) {
+      await db(`zamowienia?id=eq.${saved.numer}`, { method: "PATCH", body: JSON.stringify({ kod_skrot: await sha(code) }) });
+    }
 
     await Promise.all(order.map(async (i) => {
       const shop = speciesPrice(i.dino, species);

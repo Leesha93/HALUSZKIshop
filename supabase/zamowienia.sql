@@ -44,3 +44,7 @@ grant execute on function public.dodaj_zamowienie to service_role;
 
 grant select on public.oferty, public.gatunki, public.czlonkowie to service_role;
 grant select, insert, update, delete on public.zamowienia to service_role;
+
+-- „Moje zamówienia”: skrót prywatnego kodu klienta (sam kod zostaje w jego przeglądarce).
+alter table public.zamowienia add column kod_skrot text;
+create index zamowienia_kod_skrot on public.zamowienia (kod_skrot) where kod_skrot is not null;

@@ -43,16 +43,16 @@
         <!-- TOP NAVIGATION BAR                         -->
         <!-- ========================================== -->
         <header class="glass-header sticky top-0 z-50 px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 transition-all">
-            <div class="w-full flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2.5">
+            <div class="w-full flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 sm:gap-x-4 gap-y-2.5">
                 
                 <!-- Logo & Brand (Enlarged) -->
-                <div class="flex items-center gap-3.5 sm:gap-4 cursor-pointer shrink-0 group" @click="goHome">
-                    <img src="ui/raw.png" alt="Haluszki Shop Logo" class="h-14 sm:h-16 md:h-20 w-auto object-contain logo-glow group-hover:scale-105 transition-transform duration-300">
+                <div class="flex items-center gap-2 sm:gap-4 cursor-pointer shrink-0 group" @click="goHome">
+                    <img src="ui/raw.png" alt="Haluszki Shop Logo" class="h-11 sm:h-16 md:h-20 w-auto object-contain logo-glow group-hover:scale-105 transition-transform duration-300">
                     <div class="flex flex-col leading-none">
-                        <span class="font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-white flex items-center gap-1.5 group-hover:text-[#d4a358] transition-colors">
+                        <span class="font-black text-lg sm:text-2xl md:text-3xl tracking-tight text-white flex items-center gap-1.5 group-hover:text-[#d4a358] transition-colors">
                             HALUSZKI<span class="text-[#d4a358] group-hover:text-white transition-colors">shop</span>
                         </span>
-                        <span class="text-[10px] sm:text-xs uppercase tracking-[0.25em] font-black text-[#b89f7a] opacity-85 mt-1">
+                        <span class="text-[10px] sm:text-xs uppercase tracking-[0.12em] sm:tracking-[0.25em] font-black text-[#b89f7a] opacity-85 mt-1">
                             Mroczne Zakamarki
                         </span>
                     </div>
@@ -76,13 +76,18 @@
                 </div>
 
                 <!-- Currency badge + cart, pinned to the right edge -->
-                <div class="ml-auto flex items-center gap-3 shrink-0">
-                    <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#1c1611] border border-[#d4a358]/20 text-xs font-bold text-[#b89f7a]" title="Waluta serwera: dodolce (DD)">
+                <div class="ml-auto flex items-center gap-2 sm:gap-3 shrink-0">
+                    <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#1c1611] border border-[#d4a358]/20 text-xs font-bold text-[#b89f7a]" title="Waluta serwera: dodolce (DD)">
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                         Waluta: <span class="text-[#d4a358] font-black">DD (dodolce)</span>
                     </div>
+                    <button @click="openMine" type="button" aria-label="Moje zamówienia"
+                            class="shrink-0 h-11 min-w-[44px] px-2.5 lg:px-4 rounded-xl border border-[#d4a358] bg-[#d4a358]/15 hover:bg-[#d4a358]/30 text-[#d4a358] text-sm font-black transition-all flex items-center justify-center">
+                        <svg class="w-5 h-5 lg:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>
+                        <span class="hidden lg:inline">Moje zamówienia</span>
+                    </button>
                     <button @click="cartOpen = true" type="button"
-                            class="shrink-0 h-11 px-4 rounded-xl border border-[#d4a358] bg-[#d4a358]/15 hover:bg-[#d4a358]/30 text-[#d4a358] text-sm font-black transition-all">
+                            class="shrink-0 h-11 px-3 sm:px-4 rounded-xl border border-[#d4a358] bg-[#d4a358]/15 hover:bg-[#d4a358]/30 text-[#d4a358] text-sm font-black transition-all">
                         Koszyk ({{ cartCount }})
                     </button>
                 </div>
@@ -690,6 +695,7 @@
                          :class="cartDone.wyslano ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-amber-500/10 border-amber-500/30 text-amber-300'">
                         <template v-if="cartDone.wyslano">Zamówienie wysłane. Odezwiemy się na Discordzie.</template>
                         <template v-else>Zamówienie zapisane, ale bot nie dostarczył wiadomości. Skopiuj je i wyślij na Discordzie.</template>
+                        <button @click="showStatus" type="button" class="block min-h-[44px] underline font-black">Zobacz status</button>
                     </div>
                     <p v-else-if="!cart.length" class="text-center text-sm text-[#b89f7a] py-10">Koszyk jest pusty.</p>
 
@@ -739,6 +745,67 @@
         </div>
 
         <!-- ========================================== -->
+        <!-- MOJE ZAMÓWIENIA (panel z prawej)            -->
+        <!-- ========================================== -->
+        <div v-if="mineOpen" class="fixed inset-0 z-[60] bg-black/60" @click.self="mineOpen = false">
+            <aside class="absolute inset-y-0 right-0 w-full sm:w-[420px] flex flex-col bg-[#17110d] sm:border-l sm:border-[#d4a358]"
+                   role="dialog" aria-modal="true" aria-label="Moje zamówienia">
+                <div class="flex items-center justify-between px-5 py-3.5 border-b border-[#d4a358]/25">
+                    <h2 class="text-xl font-black text-white">Moje zamówienia</h2>
+                    <button @click="mineOpen = false" type="button" aria-label="Zamknij moje zamówienia"
+                            class="w-11 h-11 rounded-xl border border-[#d4a358]/25 text-white text-2xl leading-none">&times;</button>
+                </div>
+
+                <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3">
+                    <p v-if="mineLoading" class="text-center text-sm text-[#b89f7a] py-4">Sprawdzam…</p>
+                    <div v-if="mineError" role="alert" class="text-sm font-bold text-rose-400">
+                        {{ mineError }}
+                        <button @click="loadMine" type="button" class="block min-h-[44px] underline text-[#d4a358]">Spróbuj ponownie</button>
+                    </div>
+                    <p v-if="!mineLoading && !mineError && !mineOrders.length" class="text-center text-sm text-[#b89f7a] py-10">Nie ma tu jeszcze zamówień.</p>
+
+                    <div v-for="(order, n) in mineOrders" :key="n + order.kiedy" class="p-3.5 rounded-2xl bg-[#221a13] border border-[#d4a358]/25 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs text-[#b89f7a]">{{ orderDate(order.kiedy) }}</span>
+                            <span class="px-2.5 py-1 rounded-full border text-xs font-black uppercase" :class="STATUSY[order.status].klasa">{{ STATUSY[order.status].nazwa }}</span>
+                        </div>
+                        <div class="font-black text-white break-words">
+                            <div v-for="(item, k) in order.pozycje" :key="k">{{ item.ile }}× {{ item.dino }} · {{ item.lvl }} LVL</div>
+                        </div>
+                        <div class="font-black text-[#d4a358] tabular-nums">{{ priceRange(order.min, order.max) }}</div>
+                        <div v-if="STATUSY[order.status].krok" class="grid grid-cols-3 gap-1.5 text-xs">
+                            <div v-for="(label, k) in ['wysłane', 'przygotowane', 'zrealizowane']" :key="label">
+                                <div class="h-1.5 rounded-full mb-1.5" :class="k < STATUSY[order.status].krok ? 'bg-[#d4a358]' : 'bg-[#3a2d20]'"></div>
+                                <span :class="k < STATUSY[order.status].krok ? 'text-white font-bold' : 'text-[#a58f70]'">{{ label }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="px-5 pt-4 pb-5 space-y-3 border-t border-[#d4a358]/25 bg-[#1a140f]">
+                    <div v-if="myCode">
+                        <div class="text-xs font-black text-[#b89f7a] mb-1.5">Twój prywatny kod (nie dawaj go nikomu)</div>
+                        <div class="h-11 px-3.5 flex items-center rounded-xl bg-[#110e0a] border border-[#d4a358]/25 text-white text-xs font-mono select-all overflow-x-auto whitespace-nowrap">{{ codeShown ? myCode : '••••••••••••••••' }}</div>
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <button @click="codeShown = !codeShown" type="button" class="h-11 rounded-xl bg-white/5 hover:bg-white/10 text-[#b89f7a] text-sm font-bold">{{ codeShown ? 'Ukryj' : 'Pokaż' }}</button>
+                            <button @click="copyCode" type="button" class="h-11 rounded-xl border border-[#d4a358] text-[#d4a358] text-sm font-black">Kopiuj kod</button>
+                        </div>
+                    </div>
+                    <form @submit.prevent="useCode">
+                        <label class="block text-xs font-black text-[#b89f7a]">Masz kod z innego urządzenia?
+                            <span class="flex gap-2 mt-1.5">
+                                <input v-model="codeInput" type="text" autocomplete="off" spellcheck="false" placeholder="wklej kod"
+                                       class="flex-1 min-w-0 h-11 px-3.5 rounded-xl bg-[#110e0a] border border-[#d4a358]/25 text-white text-sm focus:outline-none focus:border-[#d4a358]">
+                                <button type="submit" class="h-11 px-4 rounded-xl border border-[#d4a358] text-[#d4a358] text-sm font-black">Pokaż</button>
+                            </span>
+                        </label>
+                        <p v-if="codeError" role="alert" class="mt-1.5 text-sm font-bold text-rose-400">{{ codeError }}</p>
+                    </form>
+                </div>
+            </aside>
+        </div>
+
+        <!-- ========================================== -->
         <!-- TOAST FEEDBACK                             -->
         <!-- ========================================== -->
         <transition name="slide-up">
@@ -756,7 +823,7 @@
     <script src="ark_data.js"></script>
     <script src="shop_list_data.js"></script>
     <script src="supabase_data.js"></script>
-    <script src="koszyk.js?v=2"></script>
+    <script src="koszyk.js?v=3"></script>
     <script src="app.js?v=7"></script>
 </body>
 </html>

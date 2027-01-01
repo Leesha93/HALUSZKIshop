@@ -49,8 +49,8 @@
                         <span>Wklej screen (Ctrl+V)</span>
                     </button>
                     <a href="../lista/" class="btn-secondary px-3 py-2 rounded-xl text-xs flex items-center gap-2">
-                        <app-icon name="list" class="w-4 h-4"></app-icon>
-                        <span>Lista dino</span>
+                        <app-icon name="store" class="w-4 h-4"></app-icon>
+                        <span>Oferty sklepiku</span>
                     </a>
                     <button @click="openManualAddModal" class="btn-secondary px-3 py-2 rounded-xl text-xs flex items-center gap-2 cursor-pointer">
                         <app-icon name="plus" class="w-4 h-4"></app-icon>
@@ -64,7 +64,7 @@
                         <app-icon name="upload" class="w-4 h-4"></app-icon>
                     </button>
                     <input type="file" ref="importFileInput" @change="importData" accept=".json" class="hidden">
-                    <button @click="confirmClearAll" v-if="isAdmin" title="Wyczyść łącznik całego tribu (lista dino zostaje)" class="btn-secondary p-2 rounded-xl text-xs text-red-400 hover:text-red-300 hover:border-red-400/40 cursor-pointer" :disabled="!hasAnyData">
+                    <button @click="confirmClearAll" v-if="isAdmin" title="Wyczyść łącznik całego tribu" class="btn-secondary p-2 rounded-xl text-xs text-red-400 hover:text-red-300 hover:border-red-400/40 cursor-pointer" :disabled="!hasAnyData">
                         <app-icon name="trash-2" class="w-4 h-4"></app-icon>
                     </button>
                 </div>
@@ -226,9 +226,9 @@
                                 <app-icon name="plus" class="w-4 h-4"></app-icon>
                                 <span>Dodaj osobnika</span>
                             </button>
-                            <button v-if="fromListCount" @click="pullFromList" class="btn-secondary px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer" title="Wczytaj do łącznika dino tribu z listy">
+                            <button v-if="fromListCount" @click="pullFromList" class="btn-secondary px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer" title="Przenieś do łącznika dino z dawnej listy dino">
                                 <app-icon name="download" class="w-4 h-4"></app-icon>
-                                <span>Weź z listy ({{ fromListCount }})</span>
+                                <span>Weź z dawnej listy ({{ fromListCount }})</span>
                             </button>
                             <button @click="openEditGroupModal(activeGroup)" class="btn-secondary px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer" title="Zmień wariant lub gatunek">
                                 <app-icon name="sliders" class="w-4 h-4"></app-icon>
@@ -316,9 +316,6 @@
                                     <!-- Przyciski akcji -->
                                     <td class="py-2.5 px-3 text-center">
                                         <div class="flex items-center justify-center gap-1">
-                                            <button @click="addSpecimenToList(specimen)" :disabled="isSaving || specimen.onList" :title="specimen.onList ? 'Jest na liście' : 'Dodaj na listę'" :class="['p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer', specimen.onList ? 'text-emerald-400' : 'text-[#d4a358]']">
-                                                <app-icon :key="String(specimen.onList)" :name="specimen.onList ? 'list-checks' : 'list-plus'" class="w-3.5 h-3.5"></app-icon>
-                                            </button>
                                             <button @click="editSpecimen(specimen)" title="Edytuj" class="p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white transition-colors cursor-pointer">
                                                 <app-icon name="pencil" class="w-3.5 h-3.5"></app-icon>
                                             </button>
@@ -391,7 +388,7 @@
                                     <p class="text-xs text-[#a68d60]">
                                         <span v-if="priceStatus === 'ok'" class="text-emerald-400">Ceny z kalkulatora serwera</span>
                                         <span v-else-if="priceStatus === 'loading'">Pytam kalkulator serwera…</span>
-                                        <span v-else-if="!activePricing.baseSpeciesPrice" class="text-rose-400">Ten wariant nie ma ceny bazowej. Uzupełnij ją na liście dino, w zakładce Gatunki.</span>
+                                        <span v-else-if="!activePricing.baseSpeciesPrice" class="text-rose-400">Ten wariant nie ma ceny bazowej. Uzupełnij ją w Ofertach sklepiku, w zakładce Gatunki.</span>
                                         <span v-else class="text-rose-400">Brak ceny: kalkulator serwera nie odpowiedział. <button type="button" @click="fetchPrice" class="underline cursor-pointer">Spróbuj ponownie</button></span>
                                     </p>
                                 </div>
@@ -438,10 +435,6 @@
                                 </button>
                             </div>
                             <div class="w-full flex flex-wrap justify-end gap-3">
-                                <button @click="addBestToList(activeGroup)" :disabled="isSaving || !activeCombinedLevel" class="btn-secondary px-5 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto" title="Dodaje połączenie (BEST) jako nowe dino">
-                                    <app-icon name="list-plus" class="w-4 h-4"></app-icon>
-                                    <span>Dodaj na listę</span>
-                                </button>
                                 <button @click="sendToShop(activeGroup)" :disabled="priceStatus !== 'ok'" class="btn-secondary px-5 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto" title="Otwiera gotową ofertę do sprawdzenia i zapisania w sklepiku">
                                     <app-icon name="store" class="w-4 h-4"></app-icon>
                                     <span>Do sklepiku</span>
@@ -1206,7 +1199,7 @@
                 };
 
                 // DANE WSPÓLNE DLA TRIBU (Supabase, tabela dino)
-                // w_laczniku: dino widać w łączniku, na_liscie: dino widać na liście dino. Jedno dino może być w obu miejscach.
+                // w_laczniku: dino widać w łączniku. na_liscie: zostało po dawnej liście dino, takie dino można przenieść do łącznika.
                 const isSaving = ref(false);
                 const rows = ref(dinoRows);
 
@@ -1231,7 +1224,7 @@
                     };
                     for (const d of rows.value) {
                         if (d.w_laczniku) open(d.gatunek_id)?.specimens.push({
-                            id: d.id, name: d.nazwa, sex: d.plec, onList: d.na_liscie,
+                            id: d.id, name: d.nazwa, sex: d.plec,
                             stats: Object.fromEntries(STAT_KEYS.map(k => [k, d[k.toLowerCase()]])),
                             mut: Object.fromEntries(STAT_KEYS.map(k => [k, d['mut_' + k.toLowerCase()]]))
                         });
@@ -1341,22 +1334,11 @@
                         }));
                 };
 
-                // Dino tego gatunku, które są na liście, a nie ma ich w łączniku
+                // Dino zapisane kiedyś tylko na dawnej liście dino
                 const fromListIds = computed(() => rows.value.filter(d => d.gatunek_id === activeGroup.value?.id && d.na_liscie && !d.w_laczniku).map(d => d.id));
                 const fromListCount = computed(() => fromListIds.value.length);
 
-                const addSpecimenToList = (specimen) => withSaving(async () => {
-                    await must(db.from('dino').update({ na_liscie: true }).eq('id', specimen.id));
-                    showToast(`${specimen.name} jest na liście dino.`);
-                });
-
-                const addBestToList = (group) => withSaving(async () => {
-                    const { wild, mut } = calculateBest(group);
-                    await must(db.from('dino').insert({ gatunek_id: group.id, nazwa: 'BEST', kastrat: isNeutered.value, ...statColumns(wild, mut), w_laczniku: false, na_liscie: true }));
-                    showToast(`Połączenie ${group.species} jest na liście dino.`);
-                });
-
-                // Ofertę zapisuje się na podstronie listy, po sprawdzeniu typu i ceny
+                // Ofertę zapisuje się na podstronie ofert, po sprawdzeniu typu i ceny
                 const sendToShop = (group) => {
                     const { wild, mut } = calculateBest(group);
                     sessionStorage.setItem('haluszki_do_sklepiku', JSON.stringify({
@@ -1368,8 +1350,8 @@
 
                 const pullFromList = () => withSaving(async () => {
                     const ids = fromListIds.value;
-                    await must(db.from('dino').update({ w_laczniku: true }).in('id', ids));
-                    showToast(`Wczytano z listy: ${ids.length}.`);
+                    await must(db.from('dino').update({ w_laczniku: true, na_liscie: false }).in('id', ids));
+                    showToast(`Wczytano z dawnej listy: ${ids.length}.`);
                 });
 
                 // Eksport i import JSON
@@ -1396,7 +1378,7 @@
                 };
 
                 const confirmClearAll = () => {
-                    if (!confirm('Wyczyścić cały łącznik u WSZYSTKICH w tribie? Tego nie da się cofnąć. Lista dino zostaje bez zmian.')) return;
+                    if (!confirm('Wyczyścić cały łącznik u WSZYSTKICH w tribie? Tego nie da się cofnąć.')) return;
                     withSaving(async () => {
                         await takeOff(rows.value.filter(d => d.w_laczniku).map(d => d.id), 'w_laczniku');
                         view.opened = [];
@@ -1435,7 +1417,7 @@
                 });
 
                 return {
-                    isAdmin, isSaving, saveView, fromListCount, addSpecimenToList, addBestToList, pullFromList, sendToShop,
+                    isAdmin, isSaving, saveView, fromListCount, pullFromList, sendToShop,
                     speciesGroups, activeGroupId, activeGroup, hasAnyData,
                     isProcessing, isDragging, ocrProgressText, previewImageUrl, ocrResult,
                     showAcceptModal, showNewSpeciesModal, editMode, pendingDino, newSpeciesForm,

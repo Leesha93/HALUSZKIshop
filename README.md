@@ -22,8 +22,8 @@ Interaktywny sklep i konfigurator zamówień stworzeń do gry ARK: Survival Asce
 - `ark_data.js` – rejestr cen minimalnych i specyfikacji wariantów (`DINO_REGISTRY`)
 - `icon_mapping.js` – powiązania nazw stworzeń z ikonami
 - `tribe/` – Strefa tribu, tylko dla osób z tabeli `czlonkowie` (logowanie przez Discorda, Supabase Auth)
-  - `lacznik/` – odczyt zrzutów, łączenie i wycena, wspólne dla tribu (tabela `dino`, `w_laczniku`); na listę trafia to, co ktoś doda przyciskiem „Dodaj na listę” (`na_liscie`)
-  - `lista/` – wspólna lista dino (tabela `dino`), edycja ofert sklepiku (tabela `oferty`) oraz gatunki, warianty i ceny bazowe (tabela `gatunki`)
+  - `lacznik/` – odczyt zrzutów, łączenie i wycena, wspólne dla tribu (tabela `dino`, `w_laczniku`)
+  - `lista/` – edycja ofert sklepiku (tabela `oferty`) oraz gatunki, warianty i ceny bazowe (tabela `gatunki`)
   - `common.js`, `app.css` – części wspólne; `supabase-js.min.js` to kopia biblioteki 2.121.0
 - `supabase/functions/cena/` – funkcja Supabase, która pyta kalkulator serwera o cenę (wdrożona z `verify_jwt = false`, sama sprawdza członkostwo)
 - `ico/` – ikony portretowe gatunków
@@ -34,7 +34,7 @@ Interaktywny sklep i konfigurator zamówień stworzeń do gry ARK: Survival Asce
 
 ## Aktualizacja oferty
 
-Oferty są w tabeli `oferty` w Supabase. Edytuje się je w Strefie tribu (Lista dino → Sklepik) albo w panelu: **Table Editor → oferty**. Sklepik pokazuje zmiany po odświeżeniu strony.
+Oferty są w tabeli `oferty` w Supabase. Edytuje się je w Strefie tribu (Oferty sklepiku) albo w panelu: **Table Editor → oferty**. Sklepik pokazuje zmiany po odświeżeniu strony.
 
 - Nowa oferta: **Insert → Insert row**. Pola `id` i `lvl` zostaw puste, wypełniają się same.
 - `typ`: `gryzak`, `wodny`, `zbieracz`, `latacz` albo `pet`.

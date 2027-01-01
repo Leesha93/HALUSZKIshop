@@ -70,6 +70,7 @@
                         <td class="p-3 text-right num font-bold text-amber-400">{{ level(d) }}</td>
                         <td class="p-3 text-xs whitespace-nowrap text-[#e8d9b5]">{{ [d.kastrat && 'kastrat', d.siodlo_max && 'siodło max'].filter(Boolean).join(', ') }}</td>
                         <td class="p-3 whitespace-nowrap text-right">
+                            <button @click="offerFromDino(d)" class="underline px-2 py-1 text-[#d4a358]">Do sklepiku</button>
                             <button @click="openDino(d)" class="underline px-2 py-1">Edytuj</button>
                             <button @click="removeDino(d)" :disabled="busy" class="underline px-2 py-1 text-red-400">Usuń</button>
                         </td>
@@ -172,8 +173,8 @@
                     <label><span class="lbl">Dino z wariantem, jak w sklepiku</span>
                         <input v-model="offerForm.dinek" list="offer-names" class="field uppercase" maxlength="60" placeholder="np. REX-S" required>
                         <datalist id="offer-names"><option v-for="n in offerNames" :key="n" :value="n"></option></datalist></label>
-                    <label><span class="lbl">Cena (DD)</span><input v-model.number="offerForm.cena" type="number" min="1" max="10000000" class="field num" required></label>
-                    <label><span class="lbl">Typ</span><select v-model="offerForm.typ" class="field" required><option v-for="t in OFFER_TYPES" :key="t">{{ t }}</option></select></label>
+                    <label><span class="lbl">Cena (DD)</span><input v-model.number="offerForm.cena" @input="offerForm.autoCena = false" type="number" min="1" max="10000000" class="field num" required></label>
+                    <label><span class="lbl">Typ</span><select v-model="offerForm.typ" class="field" required><option value="" disabled>Wybierz typ</option><option v-for="t in OFFER_TYPES" :key="t">{{ t }}</option></select></label>
                     <label><span class="lbl">DLC (skrót, może być puste)</span><input v-model="offerForm.dlc" class="field uppercase" maxlength="20" placeholder="np. LC"></label>
                 </div>
                 <div class="grid grid-cols-[auto_1fr_1fr] gap-x-3 gap-y-2 items-center">
@@ -185,8 +186,9 @@
                     </template>
                 </div>
                 <p class="text-xs text-[#a68d60]">Statystyki, których dino nie ma (np. tlen u wodnych), zostaw puste.</p>
+                <p role="status" :class="['text-sm font-bold', tooCheap ? 'text-red-300' : 'text-[#e8d9b5]']">{{ priceText }}</p>
                 <div class="flex flex-wrap items-center gap-5 text-sm">
-                    <label class="flex items-center gap-2"><input type="checkbox" v-model="offerForm.kastrat"> Kastrat</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" :checked="offerForm.kastrat || mustNeuter" :disabled="mustNeuter" @change="offerForm.kastrat = $event.target.checked"> Kastrat<span v-if="mustNeuter" class="text-[#a68d60]">(obowiązkowy od 100 pkt mutacji)</span></label>
                     <label class="flex items-center gap-2"><input type="checkbox" v-model="offerForm.siodlo_max"> Siodło max</label>
                     <label class="flex items-center gap-2"><input type="checkbox" v-model="offerForm.nowosc"> Nowość</label>
                     <span class="ml-auto text-[#a68d60]">Poziom <strong class="text-amber-400 num">{{ level(offerForm) }}</strong></span>

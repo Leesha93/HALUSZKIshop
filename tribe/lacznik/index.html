@@ -436,14 +436,20 @@
                                     <app-icon name="rotate-ccw" class="w-4 h-4"></app-icon>
                                 </button>
                             </div>
-                            <button @click="addBestToList(activeGroup)" :disabled="isSaving || !activeCombinedLevel" class="btn-secondary px-5 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto" title="Dodaje połączenie (BEST) jako nowe dino">
-                                <app-icon name="list-plus" class="w-4 h-4"></app-icon>
-                                <span>Dodaj na listę</span>
-                            </button>
-                            <button @click="copyRowForExcel(activeGroup)" :disabled="priceStatus !== 'ok'" class="btn-gold px-6 py-3 rounded-xl text-sm font-black flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto">
-                                <app-icon name="copy" class="w-4 h-4"></app-icon>
-                                <span>Kopiuj wiersz</span>
-                            </button>
+                            <div class="w-full flex flex-wrap justify-end gap-3">
+                                <button @click="addBestToList(activeGroup)" :disabled="isSaving || !activeCombinedLevel" class="btn-secondary px-5 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto" title="Dodaje połączenie (BEST) jako nowe dino">
+                                    <app-icon name="list-plus" class="w-4 h-4"></app-icon>
+                                    <span>Dodaj na listę</span>
+                                </button>
+                                <button @click="sendToShop(activeGroup)" :disabled="priceStatus !== 'ok'" class="btn-secondary px-5 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto" title="Otwiera gotową ofertę do sprawdzenia i zapisania w sklepiku">
+                                    <app-icon name="store" class="w-4 h-4"></app-icon>
+                                    <span>Do sklepiku</span>
+                                </button>
+                                <button @click="copyRowForExcel(activeGroup)" :disabled="priceStatus !== 'ok'" class="btn-gold px-6 py-3 rounded-xl text-sm font-black flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto">
+                                    <app-icon name="copy" class="w-4 h-4"></app-icon>
+                                    <span>Kopiuj wiersz</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -1350,6 +1356,16 @@
                     showToast(`Połączenie ${group.species} jest na liście dino.`);
                 });
 
+                // Ofertę zapisuje się na podstronie listy, po sprawdzeniu typu i ceny
+                const sendToShop = (group) => {
+                    const { wild, mut } = calculateBest(group);
+                    sessionStorage.setItem('haluszki_do_sklepiku', JSON.stringify({
+                        g: { gatunek: group.species, wariant: group.variant || '' },
+                        kastrat: isNeutered.value, cena: effectivePrice.value, ...statColumns(wild, mut)
+                    }));
+                    location.href = '../lista/';
+                };
+
                 const pullFromList = (group) => withSaving(async () => {
                     const { data, error } = await db.from('dino').select('*').eq('gatunek_id', findSpeciesRow(group).id).order('id');
                     if (error) throw error;
@@ -1463,7 +1479,7 @@
                 });
 
                 return {
-                    isSaving, fromListCount, addSpecimenToList, addBestToList, pullFromList,
+                    isSaving, fromListCount, addSpecimenToList, addBestToList, pullFromList, sendToShop,
                     speciesGroups, activeGroupId, activeGroup, hasAnyData,
                     isProcessing, isDragging, ocrProgressText, previewImageUrl, ocrResult,
                     showAcceptModal, showNewSpeciesModal, editMode, pendingDino, newSpeciesForm,

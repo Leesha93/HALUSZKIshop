@@ -308,6 +308,9 @@
                                 <span class="px-2.5 py-1 rounded-md bg-[#d4a358]/20 text-[#d4a358] text-xs font-black uppercase tracking-wider border border-[#d4a358]/30">
                                     {{ translateType(selectedDino.typ) }}
                                 </span>
+                                <span v-if="selectedDino.hasSaddle" class="px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-300 text-xs font-black uppercase border border-emerald-500/30">
+                                    Siodło max
+                                </span>
                                 <span v-if="selectedDino.dlc" class="px-2.5 py-1 rounded-md bg-amber-900/40 text-amber-400 text-xs font-black uppercase border border-amber-500/30">
                                     {{ translateDLC(selectedDino.dlc) }}
                                 </span>

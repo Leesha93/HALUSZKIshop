@@ -48,6 +48,7 @@
                 <select v-model="filters.typ" class="field !w-auto" aria-label="Filtr typu"><option value="">Każdy typ</option><option v-for="t in OFFER_TYPES" :key="t">{{ t }}</option></select>
                 <select v-model="filters.dlc" class="field !w-auto" aria-label="Filtr DLC"><option value="">Każde DLC</option><option value="-">Bez DLC</option><option v-for="d in dlcNames" :key="d" :value="d">DLC {{ d }}</option></select>
                 <select v-model="filters.kastrat" class="field !w-auto" aria-label="Filtr kastratów"><option value="">Kastraty i nie</option><option value="tak">Tylko kastraty</option><option value="nie">Bez kastratów</option></select>
+                <select v-model="filters.siodlo" class="field !w-auto" aria-label="Filtr siodła"><option value="">Siodło: każde</option><option value="tak">Z siodłem max</option><option value="nie">Bez siodła max</option></select>
                 <button v-if="filtering" @click="clearFilters" class="underline px-2 py-1 text-[#d4a358]">Wyczyść filtry</button>
                 <label class="flex items-center gap-2 ml-auto"><input type="checkbox" v-model="grouped"> Grupuj po gatunku</label>
                 <button v-if="grouped && !filtering" @click="toggleAll" class="btn-secondary px-4 py-2 rounded-xl">{{ allOpen ? 'Zwiń wszystkie' : 'Rozwiń wszystkie' }}</button>
@@ -172,7 +173,7 @@
                 </fieldset>
                 <div class="flex flex-wrap items-center gap-5 text-sm">
                     <label class="flex items-center gap-2"><input type="checkbox" :checked="offerForm.kastrat || mustNeuter" :disabled="mustNeuter" @change="offerForm.kastrat = $event.target.checked"> Kastrat<span v-if="mustNeuter" class="text-[#a68d60]">(obowiązkowy od 100 pkt mutacji)</span></label>
-                    <label class="flex items-center gap-2"><input type="checkbox" v-model="offerForm.siodlo_max"> Siodło max</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" :checked="offerForm.siodlo_max || baseSaddle" :disabled="baseSaddle" @change="offerForm.siodlo_max = $event.target.checked"> Siodło max<span v-if="baseSaddle" class="text-[#a68d60]">(bo ma je baza)</span></label>
                     <label class="flex items-center gap-2"><input type="checkbox" v-model="offerForm.nowosc"> Nowość</label>
                     <span class="ml-auto text-[#a68d60]">Poziom <strong class="text-amber-400 num">{{ level(offerForm) }}</strong></span>
                 </div>

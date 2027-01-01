@@ -2,6 +2,8 @@
 // Każde z nich powiadamia resztę tribu; na stałe w bazie zostaje dopiero zrealizowane.
 // Po zrealizowaniu i anulowaniu bot gasi też przyciski pod wcześniejszymi privami o tym zamówieniu.
 // Anulowane ma status 'nowe' i pozycje[0].anulowal, więc znika samo po 14 dniach jak niezrealizowane.
+// Obsługuje też komendy „Dodaj zamówienie” (pod wiadomością) i /z: czytają kod HZ1 ze skopiowanego
+// zamówienia i przekazują je do funkcji `zamowienie`.
 // Discord wywołuje tę funkcję (verify_jwt = false),
 // więc jedyną przepustką jest podpis Discorda, a klikać może tylko aktywny członek tribu.
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
@@ -42,13 +44,89 @@ const openButtons = (id: string, prepared: boolean) => row(
 // type 7: podmienia wiadomość, pod którą kliknięto
 const update = (content: string, components: unknown[]) => json({ type: 7, data: { content: content.slice(0, 2000), components } });
 
+const STATS = ["HP", "STAM", "WH", "DMG", "OX", "FOOD"];
+const isTest = (nick: string) => /^pr[óo]ba/i.test(nick);
+
+// Kod ze sklepiku (koszyk.js, orderCode): dino~ile~baza~mutacje~flagi~min~sug, pozycje po średniku
+const readCode = (text: string) =>
+  [...text.matchAll(/HZ1:([^`\n]+)/g)].flatMap((m) => m[1].split(";")).map((part) => {
+    const [dino, ile, baza, muts = "", flags = "", min, sug] = part.split("~");
+    const points = muts.split(".");
+    return {
+      dino, ile: Number(ile), baza: Number(baza),
+      mut: Object.fromEntries(STATS.map((s, i) => [s, Number(points[i] ?? 0)])),
+      kastrat: flags.includes("k"),
+      plec: flags.includes("s") ? "samiec" : flags.includes("f") ? "samica" : null,
+      wiek: flags.includes("d") ? "dorosly" : flags.includes("w") ? "wyklucie" : null,
+      widzial: { min: Number(min), sug: Number(sug) },
+    };
+  });
+
+// Nick trafia do bazy i privów, więc bez znaków, które funkcja `zamowienie` odrzuca
+const cleanNick = (nick: unknown) =>
+  // deno-lint-ignore no-control-regex
+  String(nick ?? "").replace(/[\x00-\x1f`@<>*]|:\/\/|discord\.gg/gi, "").trim().slice(0, 32).trim();
+
+// Zwraca tekst odpowiedzi dla klikającego
+// deno-lint-ignore no-explicit-any
+async function addOrder(data: any): Promise<string> {
+  const option = (name: string) => data.options?.find((o: { name: string }) => o.name === name)?.value;
+  const message = data.type === 3 ? data.resolved?.messages?.[data.target_id] : null;
+  const forwarded = message?.message_snapshots?.[0]?.message;
+  let text: string = message ? message.content || forwarded?.content || "" : String(option("kod") ?? "");
+  // Za długie wklejenie Discord zamienia w plik message.txt
+  const file = (message?.attachments?.length ? message : forwarded)?.attachments
+    ?.find((a: { filename: string }) => a.filename === "message.txt");
+  if (!text.includes("HZ1:") && file?.url.startsWith("https://cdn.discordapp.com/") && file.size < 20000) {
+    text = await (await fetch(file.url)).text();
+  }
+  const items = readCode(text);
+  if (!items.length) return "Nie widzę kodu zamówienia (linijka z `HZ1:`). Klient musi skopiować je ze sklepiku przyciskiem.";
+
+  const author = forwarded ? null : message?.author;
+  const nick = [option("nick"), /^Nick:\s*(.+)$/m.exec(text)?.[1], author?.global_name, author?.username]
+    .map(cleanNick).find((n) => n.length >= 2);
+  if (!nick) return "Nie wiem, od kogo to zamówienie. Użyj `/z` i dopisz nick.";
+
+  const res = await fetch(`${env("SUPABASE_URL")}/functions/v1/zamowienie`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-bot": env("SUPABASE_SERVICE_ROLE_KEY") },
+    body: JSON.stringify({ nick, pozycje: items, zrodlo: message ? `dc:${data.target_id}` : undefined }),
+    signal: AbortSignal.timeout(60000),
+  });
+  const saved = await res.json();
+  if (!res.ok) return `Nie dodane. ${saved.error}`;
+  if (saved.juz_bylo) return `To zamówienie jest już na liście: nr ${saved.numer}.`;
+  return `✅ Dodane zamówienie nr ${saved.numer}\nNick: \`${nick}\`` +
+    (saved.wyslano ? "" : "\n⚠️ Bot nie dostarczył privów.");
+}
+
+// deno-lint-ignore no-explicit-any
+async function command(body: any, user: string) {
+  let content: string;
+  try {
+    const [member] = await db(`czlonkowie?select=nick&aktywny=is.true&discord_id=eq.${user}`);
+    content = member ? await addOrder(body.data) : "Tylko dla tribu.";
+  } catch (e) {
+    console.error(e);
+    content = "Nie udało się dodać zamówienia. Spróbuj jeszcze raz.";
+  }
+  const res = await fetch(`https://discord.com/api/v10/webhooks/${body.application_id}/${body.token}/messages/@original`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", "User-Agent": "DiscordBot (https://discord.com, 1.0)" },
+    body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+  });
+  if (!res.ok) console.error(`Discord ${res.status}: ${await res.text()}`);
+}
+
 // Priv do reszty tribu (bez klikającego). Gdy podane jest `close`, u wszystkich dopisuje tę linię
 // i zabiera przyciski pod starszymi privami o zamówieniu (poza klikniętą wiadomością).
 async function notify(
   clicker: string, content: string, components: unknown[],
   close?: { id: string; line: string; clicked: string },
+  adminOnly = false,
 ) {
-  const members: { discord_id: string }[] = await db("czlonkowie?select=discord_id&aktywny=is.true");
+  const members: { discord_id: string }[] = await db(`czlonkowie?select=discord_id&aktywny=is.true${adminOnly ? "&rola=eq.admin" : ""}`);
   const discord = async (path: string, body?: unknown, method = body ? "POST" : "GET") => {
     const res = await fetch("https://discord.com/api/v10" + path, {
       method,
@@ -92,10 +170,15 @@ Deno.serve(async (req: Request) => {
 
     const body = JSON.parse(raw);
     if (body.type === 1) return json({ type: 1 }); // sprawdzenie adresu przez Discorda
+    const user = String(body.user?.id ?? body.member?.user?.id ?? "").replace(/\D/g, "");
+    if (body.type === 2) {
+      // Dodawanie trwa dłużej niż 3 s, więc najpierw „myślę…” widoczne tylko dla klikającego
+      EdgeRuntime.waitUntil(command(body, user).catch(console.error));
+      return json({ type: 5, data: { flags: 64 } });
+    }
     const [, action, id] = /^(przygotowane|zrealizowane|anuluj|anuluj_tak|wroc):(\d+)$/.exec(body.data?.custom_id ?? "") ?? [];
     if (body.type !== 3 || !id) return reply("Nie znam tej akcji.");
 
-    const user = String(body.user?.id ?? body.member?.user?.id ?? "").replace(/\D/g, "");
     const [member] = await db(`czlonkowie?select=nick&aktywny=is.true&discord_id=eq.${user}`);
     if (!member) return reply("Tylko dla tribu.");
 
@@ -130,6 +213,7 @@ Deno.serve(async (req: Request) => {
       EdgeRuntime.waitUntil(notify(
         user, `${content}\nNick: \`${current.nick}\``, components,
         line ? { id, line, clicked: String(body.message.id) } : undefined,
+        isTest(current.nick),
       ).catch(console.error));
 
     if (action === "przygotowane") {

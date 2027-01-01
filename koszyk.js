@@ -24,6 +24,15 @@ function orderBlock(i) {
     ].filter(Boolean).join('\n');
 }
 
+// Linijka dla tribu na końcu skopiowanego zamówienia. Bot odczytuje z niej pozycje
+// („Dodaj zamówienie” pod wiadomością albo /z); ceny i tak liczy od nowa serwer.
+function orderCode(items) {
+    const flags = i => [i.kastrat && 'k', i.plec === 'samiec' && 's', i.plec === 'samica' && 'f',
+        i.wiek === 'dorosly' && 'd', i.wiek === 'wyklucie' && 'w'].filter(Boolean).join('');
+    const line = items.map(i => [i.dino, i.ile || 1, i.baza, MAIN_STATS.map(s => i.mut[s.key] || 0).join('.'), flags(i), i.min, i.sug].join('~')).join(';');
+    return `🔑 Kod dla tribu: \`HZ1:${line}\``;
+}
+
 function useKoszyk({ showToast, formatPrice }) {
     const { ref, computed, watch } = Vue;
     const KEY = 'haluszki-koszyk';
@@ -99,7 +108,8 @@ function useKoszyk({ showToast, formatPrice }) {
             ORDER_LINE,
             cart.value.map(orderBlock).join(`\n${ORDER_LINE}\n`),
             ORDER_LINE,
-            `💰 **Suma: ${cartTotal.value}**`
+            `💰 **Suma: ${cartTotal.value}**`,
+            orderCode(cart.value)
         ].join('\n');
         navigator.clipboard.writeText(text)
             .then(() => showToast('Skopiowano zamówienie na Discord!'))

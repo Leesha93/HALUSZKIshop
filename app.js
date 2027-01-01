@@ -889,7 +889,8 @@ createApp({
         const copyOrder = () => {
             if (!selectedDino.value) return;
 
-            const text = [ORDER_HEADER, ORDER_LINE, orderBlock(currentItem()), ORDER_LINE].join('\n');
+            const item = currentItem();
+            const text = [ORDER_HEADER, ORDER_LINE, orderBlock(item), ORDER_LINE, orderCode([item])].join('\n');
 
             navigator.clipboard.writeText(text.trim()).then(() => {
                 showToast("Skopiowano zamówienie na Discord!");

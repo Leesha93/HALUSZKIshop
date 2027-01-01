@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista dino | Strefa tribu</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/png" href="../../ui/raw.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../app.css">
+    <script src="../supabase-js.min.js"></script>
+    <script src="../../supabase_data.js"></script>
+    <script src="../common.js"></script>
+    <style>
+        .field { width: 100%; padding: 10px 12px; border-radius: 12px; background: #14100c; border: 1px solid rgba(212,163,88,.3); color: #fff; font-size: 14px; }
+        .field:focus { outline: none; border-color: #d4a358; }
+        .lbl { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; color: #a68d60; }
+    </style>
+</head>
+<body class="custom-scrollbar">
+    <p id="boot" class="p-8 text-center text-[#a68d60]">Wczytuję…</p>
+
+    <div id="app" v-cloak class="max-w-[1400px] mx-auto p-4 sm:p-6 flex flex-col gap-4">
+        <header class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-black text-white">Lista dino</h1>
+            <nav class="flex gap-2 text-sm">
+                <a href="../lacznik/" class="btn-secondary px-4 py-2 rounded-xl">Łącznik</a>
+                <a href="../" class="btn-secondary px-4 py-2 rounded-xl">Strefa tribu</a>
+            </nav>
+        </header>
+
+        <div class="flex gap-2 text-sm font-bold" role="tablist">
+            <button v-for="t in [['dino', `Dino (${dinos.length})`], ['gatunki', 'Gatunki i warianty']]" :key="t[0]" role="tab" :aria-selected="tab === t[0]" @click="tab = t[0]; search = ''"
+                :class="['px-4 py-2 rounded-xl', tab === t[0] ? 'btn-gold' : 'btn-secondary']">{{ t[1] }}</button>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+            <input v-model="search" class="field flex-1 min-w-[180px]" type="search" :placeholder="tab === 'dino' ? 'Szukaj gatunku lub nazwy' : 'Szukaj gatunku'" aria-label="Szukaj">
+            <template v-if="tab === 'dino'">
+                <button @click="openDino()" class="btn-gold px-5 py-2 rounded-xl text-sm">Dodaj dino</button>
+                <button @click="$refs.file.click()" :disabled="busy" class="btn-secondary px-4 py-2 rounded-xl text-sm" title="Plik JSON zapisany przyciskiem eksportu w łączniku">Wczytaj z pliku łącznika</button>
+                <input ref="file" type="file" accept=".json" class="hidden" @change="importFile">
+            </template>
+            <button v-else @click="openSpecies()" class="btn-gold px-5 py-2 rounded-xl text-sm">Dodaj gatunek lub wariant</button>
+        </div>
+
+        <!-- DINO -->
+        <div v-if="tab === 'dino'" class="glass rounded-2xl overflow-x-auto custom-scrollbar">
+            <table class="w-full text-sm">
+                <thead class="text-[#a68d60] text-xs">
+                    <tr>
+                        <th class="p-3 text-left">Gatunek</th><th class="p-3 text-left">Nazwa</th>
+                        <th v-for="k in STAT_KEYS" :key="k" class="p-3 text-right">{{ k }}</th>
+                        <th class="p-3 text-right">LVL</th><th class="p-3 text-left">Cechy</th><th class="p-3"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#d4a358]/10">
+                    <tr v-for="d in shownDinos" :key="d.id" class="hover:bg-white/[0.03]">
+                        <td class="p-3 whitespace-nowrap">
+                            <div class="flex items-center gap-2">
+                                <img v-if="d.g.ikonka" :src="'../../ico/' + d.g.ikonka" alt="" class="w-7 h-7 object-contain invert brightness-200">
+                                <strong class="text-white">{{ d.g.gatunek }}</strong><span class="text-[#d4a358] font-bold">{{ d.g.wariant }}</span>
+                            </div>
+                        </td>
+                        <td class="p-3 whitespace-nowrap">{{ d.nazwa }} <span v-if="d.plec === 'M'" class="text-blue-400" title="Samiec">♂</span><span v-if="d.plec === 'F'" class="text-pink-400" title="Samica">♀</span></td>
+                        <td v-for="k in STAT_KEYS" :key="k" class="p-3 text-right num whitespace-nowrap">{{ d[k.toLowerCase()] }}<span v-if="d['mut_' + k.toLowerCase()]" class="text-fuchsia-300 text-xs"> +{{ d['mut_' + k.toLowerCase()] }}</span></td>
+                        <td class="p-3 text-right num font-bold text-amber-400">{{ level(d) }}</td>
+                        <td class="p-3 text-xs whitespace-nowrap text-[#e8d9b5]">{{ [d.kastrat && 'kastrat', d.siodlo_max && 'siodło max'].filter(Boolean).join(', ') }}</td>
+                        <td class="p-3 whitespace-nowrap text-right">
+                            <button @click="openDino(d)" class="underline px-2 py-1">Edytuj</button>
+                            <button @click="removeDino(d)" :disabled="busy" class="underline px-2 py-1 text-red-400">Usuń</button>
+                        </td>
+                    </tr>
+                    <tr v-if="!shownDinos.length"><td :colspan="11" class="p-8 text-center text-[#a68d60]">{{ dinos.length ? 'Nic nie pasuje do wyszukiwania.' : 'Lista jest pusta. Dodaj dino tutaj albo w łączniku przyciskiem „Dodaj na listę”.' }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- GATUNKI -->
+        <div v-else class="glass rounded-2xl overflow-x-auto custom-scrollbar">
+            <table class="w-full text-sm">
+                <thead class="text-[#a68d60] text-xs"><tr><th class="p-3 text-left">Gatunek</th><th class="p-3 text-left">Wariant</th><th class="p-3 text-right">Cena bazowa</th><th class="p-3"></th></tr></thead>
+                <tbody class="divide-y divide-[#d4a358]/10">
+                    <tr v-for="g in shownSpecies" :key="g.id" class="hover:bg-white/[0.03]">
+                        <td class="p-3"><div class="flex items-center gap-2"><img v-if="g.ikonka" :src="'../../ico/' + g.ikonka" alt="" loading="lazy" class="w-7 h-7 object-contain invert brightness-200"><strong class="text-white">{{ g.gatunek }}</strong></div></td>
+                        <td class="p-3">{{ g.wariant || 'Standard' }}</td>
+                        <td class="p-3 text-right num">{{ g.cena_bazowa || 'brak' }}</td>
+                        <td class="p-3 text-right whitespace-nowrap">
+                            <template v-if="isAdmin">
+                                <button @click="openSpecies(g)" class="underline px-2 py-1">Edytuj</button>
+                                <button @click="removeSpecies(g)" :disabled="busy" class="underline px-2 py-1 text-red-400">Usuń</button>
+                            </template>
+                        </td>
+                    </tr>
+                    <tr v-if="!shownSpecies.length"><td colspan="4" class="p-8 text-center text-[#a68d60]">Nic nie pasuje do wyszukiwania.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- FORMULARZ DINO -->
+        <div v-if="dinoForm" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80" @keydown.esc="dinoForm = null">
+            <form @submit.prevent="saveDino" class="glass rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 flex flex-col gap-4" role="dialog" aria-modal="true">
+                <h2 class="text-lg font-black text-white">{{ dinoForm.id ? 'Edytuj dino' : 'Dodaj dino' }}</h2>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <label><span class="lbl">Gatunek</span>
+                        <select v-model="dinoForm.gatunek" @change="pickFirstVariant" class="field" required><option v-for="n in speciesNames" :key="n">{{ n }}</option></select></label>
+                    <label><span class="lbl">Wariant</span>
+                        <select v-model="dinoForm.gatunek_id" class="field" required><option v-for="g in variantsOf(dinoForm.gatunek)" :key="g.id" :value="g.id">{{ g.wariant || 'Standard' }}</option></select></label>
+                    <label><span class="lbl">Nazwa</span><input v-model.trim="dinoForm.nazwa" class="field" maxlength="60" placeholder="np. M1"></label>
+                    <label><span class="lbl">Płeć</span>
+                        <select v-model="dinoForm.plec" class="field"><option value="">Brak</option><option value="M">Samiec</option><option value="F">Samica</option></select></label>
+                </div>
+                <div class="grid grid-cols-[auto_1fr_1fr] gap-x-3 gap-y-2 items-center">
+                    <span></span><span class="lbl text-center">Dzikie</span><span class="lbl text-center">Mutacje</span>
+                    <template v-for="k in STAT_KEYS" :key="k">
+                        <strong class="text-sm">{{ k }}</strong>
+                        <input v-model.number="dinoForm[k.toLowerCase()]" @focus="$event.target.select()" type="number" min="0" max="999" :aria-label="k + ' dzikie'" class="stat-input num text-white">
+                        <input v-model.number="dinoForm['mut_' + k.toLowerCase()]" @focus="$event.target.select()" type="number" min="0" max="255" :aria-label="k + ' mutacje'" class="stat-input mut num text-fuchsia-300">
+                    </template>
+                </div>
+                <div class="flex flex-wrap items-center gap-5 text-sm">
+                    <label class="flex items-center gap-2"><input type="checkbox" v-model="dinoForm.kastrat"> Kastrat</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" v-model="dinoForm.siodlo_max"> Siodło max</label>
+                    <span class="ml-auto text-[#a68d60]">Poziom <strong class="text-amber-400 num">{{ level(dinoForm) }}</strong></span>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" @click="dinoForm = null" class="btn-secondary px-5 py-2 rounded-xl text-sm">Anuluj</button>
+                    <button :disabled="busy" class="btn-gold px-5 py-2 rounded-xl text-sm">Zapisz</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- FORMULARZ GATUNKU -->
+        <div v-if="speciesForm" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80" @keydown.esc="speciesForm = null">
+            <form @submit.prevent="saveSpecies" class="glass rounded-2xl w-full max-w-md p-5 flex flex-col gap-4" role="dialog" aria-modal="true">
+                <h2 class="text-lg font-black text-white">{{ speciesForm.id ? 'Edytuj gatunek' : 'Dodaj gatunek lub wariant' }}</h2>
+                <label><span class="lbl">Gatunek (wybierz z podpowiedzi albo wpisz nowy)</span>
+                    <input v-model="speciesForm.gatunek" list="species-names" class="field uppercase" maxlength="60" required>
+                    <datalist id="species-names"><option v-for="n in speciesNames" :key="n" :value="n"></option></datalist></label>
+                <label><span class="lbl">Wariant (puste = Standard)</span><input v-model="speciesForm.wariant" class="field uppercase" maxlength="40" placeholder="np. S, X, R, ABERRANT"></label>
+                <label><span class="lbl">Cena bazowa w DD (ze sklepu serwera)</span><input v-model.number="speciesForm.cena_bazowa" type="number" min="1" max="1000000" class="field num" required></label>
+                <label v-if="!knownIcon"><span class="lbl">Ikonka</span>
+                    <select v-model="speciesForm.ikonka" class="field"><option :value="null">Bez ikonki</option><option v-for="i in icons" :key="i[0]" :value="i[0]">jak {{ i[1] }}</option></select></label>
+                <div class="flex justify-end gap-2">
+                    <button type="button" @click="speciesForm = null" class="btn-secondary px-5 py-2 rounded-xl text-sm">Anuluj</button>
+                    <button :disabled="busy" class="btn-gold px-5 py-2 rounded-xl text-sm">Zapisz</button>
+                </div>
+            </form>
+        </div>
+
+        <p v-if="message" role="status" :class="['fixed bottom-6 right-6 left-6 sm:left-auto z-[60] max-w-md px-5 py-3 rounded-xl glass text-sm font-bold', message.bad ? 'text-red-300' : 'text-white']">{{ message.text }}</p>
+    </div>
+
+    <script src="lista.js"></script>
+</body>
+</html>

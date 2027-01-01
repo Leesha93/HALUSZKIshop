@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Łącznik dino | Strefa tribu</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/png" href="../../ui/raw.png">
+    
+    <!-- Biblioteki zewnętrzne -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Dane i silnik OCR ARK -->
+    <script src="../supabase-js.min.js"></script>
+    <script src="../../supabase_data.js"></script>
+    <script src="../common.js"></script>
+    <script src="ark_digits.js"></script>
+    <script src="ark_ocr.js"></script>
+
+    <link rel="stylesheet" href="../app.css">
+</head>
+<body class="custom-scrollbar">
+    <p id="boot" class="p-8 text-center text-[#a68d60]">Wczytuję…</p>
+    <div id="app" v-cloak class="min-h-screen flex flex-col">
+        
+        <!-- NAGŁÓWEK GŁÓWNY -->
+        <header class="glass sticky top-0 z-40 border-b border-[#d4a358]/20 px-4 py-3 sm:px-8">
+            <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#d4a358] to-[#b8863b] flex items-center justify-center shadow-[0_0_15px_rgba(212,163,88,0.3)]">
+                        <app-icon name="dna" class="w-6 h-6 text-[#14100c]"></app-icon>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-black tracking-tight uppercase text-white flex items-center gap-2">
+                            <span>Haluszki & MZ</span>
+                            <span class="text-xs px-2 py-0.5 rounded-full bg-[#d4a358]/20 text-[#d4a358] border border-[#d4a358]/30 font-semibold tracking-normal">Łącznik Dino</span>
+                        </h1>
+                        <p class="text-[11px] text-[#a68d60] font-medium tracking-wide">Automatyczny OCR statystyk ARK • Wyznaczanie BEST • Kalkulator cen (+1 widmowy LVL)</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                    <button @click="triggerPasteOrUpload" class="btn-gold px-4 py-2 rounded-xl text-xs flex items-center gap-2 cursor-pointer shadow-md">
+                        <app-icon name="clipboard-paste" class="w-4 h-4"></app-icon>
+                        <span>Wklej screen (Ctrl+V)</span>
+                    </button>
+                    <a href="../lista/" class="btn-secondary px-3 py-2 rounded-xl text-xs flex items-center gap-2">
+                        <app-icon name="list" class="w-4 h-4"></app-icon>
+                        <span>Lista dino</span>
+                    </a>
+                    <button @click="openManualAddModal" class="btn-secondary px-3 py-2 rounded-xl text-xs flex items-center gap-2 cursor-pointer">
+                        <app-icon name="plus" class="w-4 h-4"></app-icon>
+                        <span>Dodaj ręcznie</span>
+                    </button>
+                    <div class="h-6 w-px bg-[#d4a358]/20 hidden sm:block"></div>
+                    <button @click="exportData" title="Eksportuj do JSON" class="btn-secondary p-2 rounded-xl text-xs" :disabled="!hasAnyData">
+                        <app-icon name="download" class="w-4 h-4"></app-icon>
+                    </button>
+                    <button @click="$refs.importFileInput.click()" title="Importuj z JSON" class="btn-secondary p-2 rounded-xl text-xs">
+                        <app-icon name="upload" class="w-4 h-4"></app-icon>
+                    </button>
+                    <input type="file" ref="importFileInput" @change="importData" accept=".json" class="hidden">
+                    <button @click="confirmClearAll" title="Wyczyść łącznik (lista dino zostaje)" class="btn-secondary p-2 rounded-xl text-xs text-red-400 hover:text-red-300 hover:border-red-400/40 cursor-pointer" :disabled="!hasAnyData">
+                        <app-icon name="trash-2" class="w-4 h-4"></app-icon>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- UKRYTY INPUT DLA PLIKÓW SCREENA -->
+        <input type="file" id="screenFileInput" ref="screenFileInput" @change="handleFileSelected" accept="image/*" class="hidden">
+
+        <!-- GŁÓWNA ZAWARTOŚĆ W UKŁADZIE BOCZNYM (SIDEBAR + MAIN) -->
+        <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col lg:flex-row gap-6 items-start">
+
+            <!-- LEWY PANEL: LISTA DODANYCH GATUNKÓW -->
+            <aside class="w-full lg:w-72 xl:w-80 shrink-0 flex flex-col gap-4 sticky top-20 z-30">
+                <div class="glass rounded-3xl p-5 border border-[#d4a358]/20 flex flex-col gap-4 shadow-xl">
+                    
+                    <div class="flex items-center justify-between pb-3 border-b border-[#d4a358]/15">
+                        <div class="flex items-center gap-2">
+                            <app-icon name="layers" class="w-4 h-4 text-[#d4a358]"></app-icon>
+                            <h2 class="text-xs font-black uppercase tracking-wider text-white">Gatunki w hodowli</h2>
+                        </div>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#d4a358]/20 text-[#d4a358] border border-[#d4a358]/30 font-black">
+                            {{ speciesGroups.length }}
+                        </span>
+                    </div>
+
+                    <!-- Przycisk utworzenia nowego gatunku -->
+                    <button @click="openNewSpeciesModal" class="btn-gold w-full py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md">
+                        <app-icon name="folder-plus" class="w-4 h-4"></app-icon>
+                        <span>Nowy gatunek</span>
+                    </button>
+
+                    <!-- Lista gatunków w panelu bocznym -->
+                    <div v-if="speciesGroups.length > 0" class="flex flex-col gap-1.5 max-h-[calc(100vh-250px)] overflow-y-auto custom-scrollbar -mx-2 px-2 py-1">
+                        <button 
+                            v-for="group in sortedGroups" 
+                            :key="group.id"
+                            @click="activeGroupId = group.id"
+                            :class="['w-full shrink-0 px-2.5 py-2 rounded-xl font-bold text-xs text-left flex items-center justify-between gap-3 transition-all border cursor-pointer',
+                                     activeGroupId === group.id 
+                                         ? 'bg-gradient-to-r from-[#d4a358] to-[#b8863b] text-[#14100c] border-[#d4a358]' 
+                                         : 'glass-subtle text-white/80 hover:text-white hover:bg-white/[0.06] border-[#d4a358]/10 hover:border-[#d4a358]/30']"
+                        >
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div :class="['w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border overflow-hidden p-1',
+                                             activeGroupId === group.id ? 'bg-[#14100c] border-black/20' : 'bg-[#14100c] border-[#d4a358]/20']">
+                                    <img v-if="getDinoImg(group.species)" :src="getDinoImg(group.species)" class="w-full h-full object-contain invert brightness-200">
+                                    <app-icon v-else name="dna" class="w-4 h-4 text-[#d4a358]"></app-icon>
+                                </div>
+                                <div class="min-w-0 flex flex-col">
+                                    <span class="truncate font-black text-xs uppercase tracking-tight">{{ group.species }}</span>
+                                    <span v-if="group.variant" :class="['text-[10px] font-black uppercase tracking-wider', activeGroupId === group.id ? 'text-[#14100c]/80' : 'text-[#d4a358]']">
+                                        {{ group.variant }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Licznik osobników -->
+                            <div :class="['text-[10px] px-2 py-0.5 rounded-full font-black shrink-0',
+                                         activeGroupId === group.id ? 'bg-[#14100c] text-[#d4a358]' : 'bg-black/40 text-white/70 border border-[#d4a358]/20']">
+                                {{ (group.specimens ? group.specimens.length : 0) }} os.
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Pusty lewy panel gdy brak gatunków -->
+                    <div v-else class="text-center py-6 text-xs text-[#a68d60] flex flex-col items-center gap-2">
+                        <app-icon name="list-tree" class="w-6 h-6 opacity-40"></app-icon>
+                        <span>Lista jest pusta.<br>Wklej screen lub kliknij przycisk powyżej.</span>
+                    </div>
+
+                </div>
+            </aside>
+
+            <!-- PRAWY PANEL: GŁÓWNA ZAWARTOŚĆ -->
+            <section class="flex-1 w-full min-w-0 flex flex-col gap-6">
+
+                <!-- PASEK WKLEJANIA / DRAG & DROP -->
+                <div 
+                    @dragover.prevent="isDragging = true"
+                    @dragleave.prevent="isDragging = false"
+                    @drop.prevent="handleDrop"
+                    @click="triggerPasteOrUpload"
+                    :class="['glass rounded-2xl p-4 sm:p-5 border-2 border-dashed transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left',
+                             isDragging ? 'drop-active' : 'hover:border-[#d4a358]/50']"
+                >
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-[#d4a358]/10 border border-[#d4a358]/30 flex items-center justify-center text-[#d4a358] shrink-0">
+                            <app-icon name="image-plus" class="w-6 h-6"></app-icon>
+                        </div>
+                        <div>
+                            <div class="text-sm font-bold text-white flex items-center justify-center sm:justify-start gap-2">
+                                <span>Wklej screenshot ze schowka</span>
+                                <span class="px-2 py-0.5 rounded bg-black/40 border border-[#d4a358]/30 text-[10px] text-[#d4a358] font-mono">Ctrl + V</span>
+                            </div>
+                            <p class="text-xs text-[#a68d60] mt-0.5">Obsługuje widok kompaktowy (dymek/luneta) oraz pełny ekran szczegółów dinozaura. Możesz też przeciągnąć plik tutaj.</p>
+                        </div>
+                    </div>
+
+                    <div v-if="isProcessing" class="flex items-center gap-3 px-4 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold animate-pulse">
+                        <app-icon name="loader-2" class="w-4 h-4 animate-spin"></app-icon>
+                        <span>{{ ocrProgressText }}</span>
+                    </div>
+                    <div v-else class="text-xs text-[#a68d60] shrink-0 font-medium">
+                        Kliknij, aby wybrać plik z dysku
+                    </div>
+                </div>
+
+                <!-- STAN PUSTY (BRAK GATUNKÓW) -->
+                <div v-if="speciesGroups.length === 0" class="glass rounded-3xl p-12 text-center flex flex-col items-center justify-center my-6 border border-[#d4a358]/20">
+                    <div class="w-20 h-20 rounded-full bg-[#d4a358]/10 border border-[#d4a358]/30 flex items-center justify-center text-[#d4a358] mb-4 shadow-[0_0_25px_rgba(212,163,88,0.15)]">
+                        <app-icon name="egg" class="w-10 h-10"></app-icon>
+                    </div>
+                    <h3 class="text-xl font-black text-white uppercase tracking-tight mb-2">Twoja lista hodowlana jest pusta</h3>
+                    <p class="text-xs text-[#a68d60] leading-relaxed mb-6 max-w-md">
+                        Wklej swój pierwszy zrzut ekranu za pomocą <kbd class="px-2 py-0.5 rounded bg-black/50 border border-[#d4a358]/30 text-[#d4a358] font-mono text-[11px]">Ctrl+V</kbd> lub utwórz gatunek w lewym panelu, aby rozpocząć zbieranie statystyk i wyliczanie najlepszego potomka.
+                    </p>
+                    <div class="flex items-center gap-3">
+                        <button @click="triggerPasteOrUpload" class="btn-gold px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 cursor-pointer shadow-lg">
+                            <app-icon name="clipboard-paste" class="w-4 h-4"></app-icon>
+                            <span>Wklej pierwszy screen</span>
+                        </button>
+                        
+                    <button @click="openManualAddModal" class="btn-secondary px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 cursor-pointer">
+                            <app-icon name="plus" class="w-4 h-4"></app-icon>
+                            <span>Dodaj ręcznie</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- AKTYWNY GATUNEK - KARTA, TABELA I WYCENA -->
+                <div v-else-if="activeGroup" class="glass rounded-3xl p-5 sm:p-8 flex flex-col gap-6 border border-[#d4a358]/20 relative overflow-hidden">
+                    
+                    <!-- Pasek tytułowy aktywnego gatunku -->
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#d4a358]/15">
+                        <div class="flex items-center gap-4">
+                            <div class="w-16 h-16 rounded-2xl bg-[#14100c] border border-[#d4a358]/30 flex items-center justify-center p-2 shadow-inner shrink-0 relative overflow-hidden">
+                                <img v-if="getDinoImg(activeGroup.species)" :src="getDinoImg(activeGroup.species)" class="w-full h-full object-contain invert brightness-200 drop-shadow-md">
+                                <img v-else src="../../ui/raw.png" class="w-10 h-10 object-contain opacity-20 grayscale">
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h2 class="text-2xl font-black text-white uppercase tracking-tight">{{ activeGroup.species }}</h2>
+                                    <span v-if="activeGroup.variant" class="px-2.5 py-0.5 rounded-lg bg-[#d4a358]/20 border border-[#d4a358]/40 text-[#d4a358] text-xs font-black uppercase tracking-wider">
+                                        {{ activeGroup.variant }}
+                                    </span>
+                                </div>
+                                <p class="text-xs text-[#a68d60] mt-1 flex items-center gap-3">
+                                    <span>Liczba osobników: <strong class="text-white">{{ (activeGroup.specimens ? activeGroup.specimens.length : 0) }}</strong></span>
+                                    <span>•</span>
+                                    <span>Baza wyceny: <strong class="text-[#d4a358]">{{ formatNumber(activePricing.baseSpeciesPrice) }} DD</strong> (mnożnik {{ activePricing.multiplier.toFixed(2) }}x)</span>
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Przyciski akcji dla gatunku -->
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button @click="openManualAddForActiveGroup" class="btn-gold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
+                                <app-icon name="plus" class="w-4 h-4"></app-icon>
+                                <span>Dodaj osobnika</span>
+                            </button>
+                            <button v-if="fromListCount" @click="pullFromList(activeGroup)" class="btn-secondary px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer" title="Wczytaj do łącznika dino tribu z listy">
+                                <app-icon name="download" class="w-4 h-4"></app-icon>
+                                <span>Weź z listy ({{ fromListCount }})</span>
+                            </button>
+                            <button @click="openEditGroupModal(activeGroup)" class="btn-secondary px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer" title="Zmień wariant lub gatunek">
+                                <app-icon name="sliders" class="w-4 h-4"></app-icon>
+                                <span>Wariant</span>
+                            </button>
+                            <button @click="confirmDeleteGroup(activeGroup)" class="btn-secondary px-3 py-2 rounded-xl text-xs text-red-400 hover:text-red-300 hover:border-red-400/40 cursor-pointer" title="Usuń ten gatunek">
+                                <app-icon name="trash-2" class="w-4 h-4"></app-icon>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- TABELA OSOBNIKÓW -->
+                    <div class="overflow-x-auto custom-scrollbar rounded-2xl border border-[#d4a358]/15">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-[#14100c]/80 text-[#a68d60] uppercase tracking-wider text-[11px] font-black border-b border-[#d4a358]/20">
+                                    <th class="py-3 px-3 w-12 text-center">#</th>
+                                    <th class="py-3 px-3">Osobnik</th>
+                                    <th class="py-3 px-2 w-10 text-center">Płeć</th>
+                                    <th class="py-3 px-3 text-right">HP</th>
+                                    <th class="py-3 px-3 text-right">STAM</th>
+                                    <th class="py-3 px-3 text-right">WH</th>
+                                    <th class="py-3 px-3 text-right">DMG</th>
+                                    <th class="py-3 px-3 text-right">OX</th>
+                                    <th class="py-3 px-3 text-right">FOOD</th>
+                                    <th class="py-3 px-3 text-right text-amber-400" title="Poziom = 1 (widmowy) + suma punktów statystyk">LVL (+1)</th>
+                                    <th class="py-3 px-3 w-28 text-center">Akcje</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[#d4a358]/10">
+                                <tr v-for="(specimen, idx) in activeGroup.specimens" :key="specimen.id" class="hover:bg-white/[0.03] transition-colors">
+                                    <td class="py-2.5 px-3 text-center text-[#a68d60] num text-[10px]">{{ idx + 1 }}</td>
+                                    <td class="py-2.5 px-3 font-bold text-white text-sm whitespace-nowrap">
+                                        <span>{{ specimen.name }}</span>
+                                    </td>
+                                    <td class="py-2.5 px-2 text-center">
+                                        <span v-if="specimen.sex === 'M'" class="text-blue-400 font-black text-xl leading-none" title="Samiec (M)">♂</span>
+                                        <span v-else-if="specimen.sex === 'F'" class="text-pink-400 font-black text-xl leading-none" title="Samica (F)">♀</span>
+                                        <span v-else class="text-gray-500 num text-xs">—</span>
+                                    </td>
+                                    
+                                    <!-- STATYSTYKI Z OZNACZANIEM BEST -->
+                                    <td :class="['py-2.5 px-3 text-right num text-sm transition-all', isBest(activeGroup, 'HP', specimen) ? 'best-cell' : 'text-white/75']">
+                                        <div class="flex items-center justify-end gap-1.5">
+                                            <app-icon v-if="isBest(activeGroup, 'HP', specimen)" name="crown" class="w-3.5 h-3.5 text-amber-400"></app-icon>
+                                            <span>{{ specimen.stats.HP }}</span><span v-if="getMut(specimen, 'HP')" class="text-[10px] text-fuchsia-300">+{{ getMut(specimen, 'HP') }}</span>
+                                        </div>
+                                    </td>
+                                    <td :class="['py-2.5 px-3 text-right num text-sm transition-all', isBest(activeGroup, 'STAM', specimen) ? 'best-cell' : 'text-white/75']">
+                                        <div class="flex items-center justify-end gap-1.5">
+                                            <app-icon v-if="isBest(activeGroup, 'STAM', specimen)" name="crown" class="w-3.5 h-3.5 text-amber-400"></app-icon>
+                                            <span>{{ specimen.stats.STAM }}</span><span v-if="getMut(specimen, 'STAM')" class="text-[10px] text-fuchsia-300">+{{ getMut(specimen, 'STAM') }}</span>
+                                        </div>
+                                    </td>
+                                    <td :class="['py-2.5 px-3 text-right num text-sm transition-all', isBest(activeGroup, 'WH', specimen) ? 'best-cell' : 'text-white/75']">
+                                        <div class="flex items-center justify-end gap-1.5">
+                                            <app-icon v-if="isBest(activeGroup, 'WH', specimen)" name="crown" class="w-3.5 h-3.5 text-amber-400"></app-icon>
+                                            <span>{{ specimen.stats.WH }}</span><span v-if="getMut(specimen, 'WH')" class="text-[10px] text-fuchsia-300">+{{ getMut(specimen, 'WH') }}</span>
+                                        </div>
+                                    </td>
+                                    <td :class="['py-2.5 px-3 text-right num text-sm transition-all', isBest(activeGroup, 'DMG', specimen) ? 'best-cell' : 'text-white/75']">
+                                        <div class="flex items-center justify-end gap-1.5">
+                                            <app-icon v-if="isBest(activeGroup, 'DMG', specimen)" name="crown" class="w-3.5 h-3.5 text-amber-400"></app-icon>
+                                            <span>{{ specimen.stats.DMG }}</span><span v-if="getMut(specimen, 'DMG')" class="text-[10px] text-fuchsia-300">+{{ getMut(specimen, 'DMG') }}</span>
+                                        </div>
+                                    </td>
+                                    <td :class="['py-2.5 px-3 text-right num text-sm transition-all', isBest(activeGroup, 'OX', specimen) ? 'best-cell' : 'text-white/75']">
+                                        <div class="flex items-center justify-end gap-1.5">
+                                            <app-icon v-if="isBest(activeGroup, 'OX', specimen)" name="crown" class="w-3.5 h-3.5 text-amber-400"></app-icon>
+                                            <span>{{ specimen.stats.OX }}</span><span v-if="getMut(specimen, 'OX')" class="text-[10px] text-fuchsia-300">+{{ getMut(specimen, 'OX') }}</span>
+                                        </div>
+                                    </td>
+                                    <td :class="['py-2.5 px-3 text-right num text-sm transition-all', isBest(activeGroup, 'FOOD', specimen) ? 'best-cell' : 'text-white/75']">
+                                        <div class="flex items-center justify-end gap-1.5">
+                                            <app-icon v-if="isBest(activeGroup, 'FOOD', specimen)" name="crown" class="w-3.5 h-3.5 text-amber-400"></app-icon>
+                                            <span>{{ specimen.stats.FOOD }}</span><span v-if="getMut(specimen, 'FOOD')" class="text-[10px] text-fuchsia-300">+{{ getMut(specimen, 'FOOD') }}</span>
+                                        </div>
+                                    </td>
+
+                                    <!-- Poziom osobnika (+1 widmowy) -->
+                                    <td class="py-2.5 px-3 text-right num font-bold text-amber-400 text-sm">
+                                        {{ getSpecimenSum(specimen) }}
+                                    </td>
+
+                                    <!-- Przyciski akcji -->
+                                    <td class="py-2.5 px-3 text-center">
+                                        <div class="flex items-center justify-center gap-1">
+                                            <button @click="addSpecimenToList(activeGroup, specimen)" :disabled="isSaving || (specimen.listId && !specimen.listDirty)" :title="!specimen.listId ? 'Dodaj na listę' : specimen.listDirty ? 'Zapisz zmiany na liście' : 'Jest na liście'" :class="['p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer', specimen.listId && !specimen.listDirty ? 'text-emerald-400' : 'text-[#d4a358]']">
+                                                <app-icon :name="!specimen.listId ? 'list-plus' : specimen.listDirty ? 'refresh-cw' : 'list-checks'" class="w-3.5 h-3.5"></app-icon>
+                                            </button>
+                                            <button @click="editSpecimen(specimen)" title="Edytuj" class="p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white transition-colors cursor-pointer">
+                                                <app-icon name="pencil" class="w-3.5 h-3.5"></app-icon>
+                                            </button>
+                                            <button @click="deleteSpecimen(activeGroup, specimen)" title="Usuń" class="p-1.5 rounded-lg hover:bg-red-500/20 text-red-400/70 hover:text-red-400 transition-colors cursor-pointer">
+                                                <app-icon name="trash" class="w-3.5 h-3.5"></app-icon>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <!-- BRAK OSOBNIKÓW W TEJ GRUPIE -->
+                                <tr v-if="(activeGroup.specimens ? activeGroup.specimens.length : 0) === 0">
+                                    <td colspan="11" class="py-8 text-center text-[#a68d60]">
+                                        Brak osobników dla tego gatunku. Wklej screen (Ctrl+V) lub dodaj osobnika ręcznie.
+                                    </td>
+                                </tr>
+                            </tbody>
+
+                            <!-- WIERSZ PODSUMOWUJĄCY: POŁĄCZENIE (BEST) -->
+                            <tfoot v-if="(activeGroup.specimens ? activeGroup.specimens.length : 0) > 0" class="border-t-2 border-[#d4a358]/40 bg-gradient-to-r from-[#d4a358]/10 via-[#d4a358]/20 to-[#d4a358]/10 font-bold">
+                                <tr class="text-white">
+                                    <td class="py-3.5 px-3 text-center">
+                                        <app-icon name="sparkles" class="w-4 h-4 text-[#d4a358] mx-auto"></app-icon>
+                                    </td>
+                                    <td colspan="2" class="py-3.5 px-3">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-xs uppercase font-black tracking-widest text-[#d4a358]">POŁĄCZENIE (BEST)</span>
+                                            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#d4a358] text-[#14100c] font-black">MAX STATY</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-3 text-right num text-base font-black text-amber-300">
+                                        <span>{{ activeBest.wild.HP }}</span><span v-if="activeBest.mut.HP" class="ml-1.5 text-[11px] text-fuchsia-300">+{{ activeBest.mut.HP }}</span>
+                                    </td>
+                                    <td class="py-3.5 px-3 text-right num text-base font-black text-amber-300">
+                                        <span>{{ activeBest.wild.STAM }}</span><span v-if="activeBest.mut.STAM" class="ml-1.5 text-[11px] text-fuchsia-300">+{{ activeBest.mut.STAM }}</span>
+                                    </td>
+                                    <td class="py-3.5 px-3 text-right num text-base font-black text-amber-300">
+                                        <span>{{ activeBest.wild.WH }}</span><span v-if="activeBest.mut.WH" class="ml-1.5 text-[11px] text-fuchsia-300">+{{ activeBest.mut.WH }}</span>
+                                    </td>
+                                    <td class="py-3.5 px-3 text-right num text-base font-black text-amber-300">
+                                        <span>{{ activeBest.wild.DMG }}</span><span v-if="activeBest.mut.DMG" class="ml-1.5 text-[11px] text-fuchsia-300">+{{ activeBest.mut.DMG }}</span>
+                                    </td>
+                                    <td class="py-3.5 px-3 text-right num text-base font-black text-amber-300">
+                                        <span>{{ activeBest.wild.OX }}</span><span v-if="activeBest.mut.OX" class="ml-1.5 text-[11px] text-fuchsia-300">+{{ activeBest.mut.OX }}</span>
+                                    </td>
+                                    <td class="py-3.5 px-3 text-right num text-base font-black text-amber-300">
+                                        <span>{{ activeBest.wild.FOOD }}</span><span v-if="activeBest.mut.FOOD" class="ml-1.5 text-[11px] text-fuchsia-300">+{{ activeBest.mut.FOOD }}</span>
+                                    </td>
+                                    <td class="py-3.5 px-3 text-right num text-base font-black text-[#d4a358]" title="Suma najlepszych statystyk + 1 (widmowy poziom)">
+                                        {{ activeCombinedLevel }}
+                                    </td>
+                                    <td class="py-3.5 px-3 text-center text-[10px] text-[#a68d60] num">
+                                        MAX (+1)
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <!-- KARTA WYCENY I KOPIOWANIA DO EXCELA -->
+                    <div v-if="activeCombinedLevel > 0" class="glass-subtle rounded-2xl p-5 sm:p-6 border border-[#d4a358]/25 flex flex-col gap-4">
+
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-[#d4a358]/15 border border-[#d4a358]/30 flex items-center justify-center text-[#d4a358] shrink-0">
+                                    <app-icon name="calculator" class="w-5 h-5"></app-icon>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-black uppercase tracking-wide text-white">Wycena połączenia <span class="text-amber-400 num">{{ activeCombinedLevel }} LVL</span></h3>
+                                    <p class="text-xs text-[#a68d60]">
+                                        <span v-if="priceStatus === 'ok'" class="text-emerald-400">Ceny z kalkulatora serwera</span>
+                                        <span v-else-if="priceStatus === 'loading'">Pytam kalkulator serwera…</span>
+                                        <span v-else class="text-rose-400">Brak ceny: kalkulator serwera nie odpowiedział. <button type="button" @click="fetchPrice" class="underline cursor-pointer">Spróbuj ponownie</button></span>
+                                    </p>
+                                </div>
+                            </div>
+                            <label :class="['text-xs font-bold flex items-center gap-2 px-3 py-2 rounded-xl border', isNeutered ? 'border-[#d4a358]/50 text-white bg-[#d4a358]/10' : 'border-[#d4a358]/20 text-[#a68d60]', mustNeuter ? 'cursor-not-allowed' : 'cursor-pointer']">
+                                <input type="checkbox" :checked="isNeutered" :disabled="mustNeuter" @change="activeGroup.neutered = $event.target.checked; saveToLocalStorage()">
+                                <span>Kastrat<span v-if="mustNeuter" class="font-medium"> (obowiązkowy, 100+ pkt mutacji)</span></span>
+                            </label>
+                        </div>
+
+                        <!-- Wybór ceny -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <button v-for="p in [{ mode: 'min', label: 'Minimalna' }, { mode: 'sug', label: 'Sugerowana (+20%)' }]" :key="p.mode" type="button" @click="selectPriceMode(p.mode)"
+                                :class="['px-4 py-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3',
+                                         selectedPriceMode === p.mode ? 'bg-[#d4a358]/15 border-[#d4a358]' : 'bg-[#14100c]/60 border-[#d4a358]/20 hover:border-[#d4a358]/50']">
+                                <span>
+                                    <span class="block text-[11px] font-bold uppercase tracking-wider text-[#a68d60]">{{ p.label }}</span>
+                                    <span :class="['block text-xl font-black num whitespace-nowrap', selectedPriceMode === p.mode ? 'text-white' : 'text-white/60']">{{ formatPrice(activeCalculatedPrice[p.mode]) }} DD</span>
+                                </span>
+                                <span :class="['w-5 h-5 rounded-full border flex items-center justify-center shrink-0', selectedPriceMode === p.mode ? 'bg-[#d4a358] border-[#d4a358] text-[#14100c]' : 'border-[#d4a358]/30']">
+                                    <app-icon v-if="selectedPriceMode === p.mode" name="check" class="w-3.5 h-3.5"></app-icon>
+                                </span>
+                            </button>
+                        </div>
+
+                        <!-- Cena końcowa, korekta i kopiowanie -->
+                        <div class="flex flex-wrap items-center justify-between gap-4 bg-[#14100c]/80 px-4 py-3 rounded-xl border border-[#d4a358]/20">
+                            <div>
+                                <span class="block text-[11px] uppercase font-bold text-[#a68d60] tracking-wider">Cena do skopiowania</span>
+                                <span class="text-2xl font-black text-white num whitespace-nowrap">{{ formatPrice(effectivePrice) }} DD</span>
+                                <span v-if="effectivePrice !== basePrice" :class="['ml-2 text-xs num font-bold', effectivePrice > basePrice ? 'text-emerald-400' : 'text-rose-400']">{{ effectivePrice > basePrice ? '+' : '−' }}{{ Math.abs(effectivePrice - basePrice) }}</span>
+                            </div>
+                            <div>
+                                <span class="block text-[11px] uppercase font-bold text-[#a68d60] tracking-wider mb-1">Zaokrąglij w górę</span>
+                                <div class="inline-flex rounded-lg border border-[#d4a358]/20 overflow-hidden">
+                                    <button v-for="r in [[0, 'Bez'], [100, 'do 100'], [500, 'do 500']]" :key="r[0]" type="button" @click="setPriceRound(r[0])"
+                                        :class="['num px-3 py-2 text-xs font-bold cursor-pointer transition-colors', priceRound === r[0] ? 'bg-[#d4a358] text-[#14100c]' : 'text-white/60 hover:text-white hover:bg-white/5']">{{ r[1] }}</button>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button v-for="a in [[-1000, '−1k'], [-100, '−100'], [100, '+100'], [1000, '+1k']]" :key="a[0]" @click="adjustPrice(a[0])" :disabled="priceStatus !== 'ok'" class="btn-secondary num px-3 py-2 rounded-lg text-xs font-bold cursor-pointer">{{ a[1] }}</button>
+                                <button @click="resetPriceOffset" :disabled="priceOffset === 0" class="btn-secondary p-2 rounded-lg text-amber-400 cursor-pointer" title="Cofnij korektę ceny">
+                                    <app-icon name="rotate-ccw" class="w-4 h-4"></app-icon>
+                                </button>
+                            </div>
+                            <button @click="addBestToList(activeGroup)" :disabled="isSaving || !activeCombinedLevel" class="btn-secondary px-5 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto" title="Dodaje połączenie (BEST) jako nowe dino">
+                                <app-icon name="list-plus" class="w-4 h-4"></app-icon>
+                                <span>Dodaj na listę</span>
+                            </button>
+                            <button @click="copyRowForExcel(activeGroup)" :disabled="priceStatus !== 'ok'" class="btn-gold px-6 py-3 rounded-xl text-sm font-black flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto">
+                                <app-icon name="copy" class="w-4 h-4"></app-icon>
+                                <span>Kopiuj wiersz</span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+        </main>
+
+        <!-- MODAL AKCEPTACJI / EDYCJI ODCZYTU Z OCR LUB RĘCZNEGO DODAWANIA -->
+        <div v-if="showAcceptModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+            <div class="glass rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto custom-scrollbar p-6 sm:p-8 border border-[#d4a358]/30 flex flex-col gap-6 shadow-2xl">
+                
+                <!-- Nagłówek modalu -->
+                <div class="flex items-center justify-between pb-4 border-b border-[#d4a358]/20">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-[#d4a358]/20 border border-[#d4a358]/40 flex items-center justify-center text-[#d4a358]">
+                            <app-icon name="clipboard-check" class="w-5 h-5"></app-icon>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-black text-white uppercase tracking-tight">
+                                {{ editMode ? 'Edycja osobnika' : 'Weryfikacja i akceptacja odczytu' }}
+                            </h3>
+                            <p class="text-xs text-[#a68d60]">Sprawdź poprawność danych przed dodaniem do listy hodowlanej.</p>
+                        </div>
+                    </div>
+                    <button @click="closeAcceptModal" class="p-2 rounded-xl text-white/50 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">
+                        <app-icon name="x" class="w-5 h-5"></app-icon>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                    
+                    <!-- Lewa kolumna: Podgląd screena (jeśli istnieje) -->
+                    <div class="md:col-span-5 flex flex-col gap-3">
+                        <span class="text-xs font-bold text-[#a68d60] uppercase tracking-wider">Podgląd zrzutu ekranu</span>
+                        <div class="w-full h-72 md:h-[340px] rounded-2xl bg-[#14100c] border border-[#d4a358]/20 flex items-center justify-center overflow-hidden p-2 relative group">
+                            <img v-if="previewImageUrl" :src="previewImageUrl" class="w-full h-full object-contain rounded-xl">
+                            <div v-else class="text-center text-xs text-[#a68d60] p-4 flex flex-col items-center gap-2">
+                                <app-icon name="image" class="w-8 h-8 opacity-40"></app-icon>
+                                <span>Wpis dodawany ręcznie (brak zrzutu)</span>
+                            </div>
+                        </div>
+
+                        <!-- Kontrola odczytu, liczona na bieżąco -->
+                        <div v-if="ocrResult" :class="['p-3 rounded-xl border text-xs flex items-center gap-2.5', readCheck.ok ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-rose-500/10 border-rose-500/30 text-rose-300']">
+                            <app-icon :key="String(readCheck.ok)" :name="readCheck.ok ? 'circle-check' : 'triangle-alert'" class="w-5 h-5 shrink-0"></app-icon>
+                            <div>
+                                <div class="font-bold num">{{ readCheck.title }}</div>
+                                <div class="text-[11px] opacity-80">{{ readCheck.hint }}</div>
+                            </div>
+                        </div>
+                        <div v-if="ocrResult && !ocrResult.nameMatched" class="p-3 rounded-xl border text-xs bg-rose-500/10 border-rose-500/30 text-rose-300 font-bold">Nie odczytano gatunku. Wybierz go z listy.</div>
+                        <div v-else-if="ocrResult && !ocrResult.titleRead" class="p-3 rounded-xl border text-xs bg-amber-500/10 border-amber-500/30 text-amber-300"><strong>Sprawdź wariant.</strong> Tytuł na zrzucie jest nieczytelny (np. zasłonięty), więc nie widać S, X ani R.</div>
+                    </div>
+
+                    <!-- Prawa kolumna: Formularz edycji -->
+                    <div class="md:col-span-7 flex flex-col gap-4">
+                        
+                        <!-- Gatunek i Wariant -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-[11px] font-bold text-[#a68d60] uppercase tracking-wider mb-1 block">Gatunek (Dino)</label>
+                                <select v-model="pendingDino.species" @change="onSpeciesChanged" class="w-full px-3 py-2.5 rounded-xl bg-[#14100c] border border-[#d4a358]/30 text-white text-xs font-bold focus:border-[#d4a358] focus:outline-none">
+                                    <option v-for="name in availableSpeciesList" :key="name" :value="name">{{ name }}</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="text-[11px] font-bold text-[#a68d60] uppercase tracking-wider mb-1 block">Wariant</label>
+                                <select v-model="pendingDino.variant" class="w-full px-3 py-2.5 rounded-xl bg-[#14100c] border border-[#d4a358]/30 text-white text-xs font-bold focus:border-[#d4a358] focus:outline-none">
+                                    <option value="">Standard (Zwykły)</option>
+                                    <option v-for="v in availableVariantsForPending" :key="v" :value="v">{{ v }}</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Nazwa / ID osobnika i Płeć -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-[11px] font-bold text-[#a68d60] uppercase tracking-wider mb-1 block">Identyfikator / Nazwa</label>
+                                <input v-model="pendingDino.name" type="text" placeholder="np. M1, F2, Boss" class="w-full px-3 py-2.5 rounded-xl bg-[#14100c] border border-[#d4a358]/30 text-white text-xs font-bold focus:border-[#d4a358] focus:outline-none">
+                            </div>
+
+                            <div>
+                                <label class="text-[11px] font-bold text-[#a68d60] uppercase tracking-wider mb-1 block">Płeć</label>
+                                <div class="grid grid-cols-3 gap-1.5">
+                                    <button v-for="o in [
+                                            { v: 'M', label: '♂ Samiec', on: 'bg-blue-600/30 border-blue-500 text-blue-200' },
+                                            { v: 'F', label: '♀ Samica', on: 'bg-pink-600/30 border-pink-500 text-pink-200' },
+                                            { v: '', label: 'Brak', on: 'bg-white/10 border-[#d4a358] text-white' }]" :key="o.v" type="button" @click="pendingDino.sex = o.v"
+                                        :class="['py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border cursor-pointer', pendingDino.sex === o.v ? o.on : 'bg-[#14100c] border-[#d4a358]/20 text-white/60 hover:text-white hover:border-[#d4a358]/50']">{{ o.label }}</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Formularz 6 głównych statystyk -->
+                        <div>
+                            <span class="text-[11px] font-bold text-[#a68d60] uppercase tracking-wider mb-2 block">Statystyki: dzikie i mutacje</span>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                <div v-for="stat in ['HP', 'STAM', 'WH', 'DMG', 'OX', 'FOOD']" :key="stat" :class="['p-3 rounded-xl bg-[#14100c] border flex flex-col gap-2', ocrResult?.unsure?.includes(stat) ? 'border-amber-400' : 'border-[#d4a358]/20']">
+                                    <div class="flex items-baseline justify-between gap-2">
+                                        <span class="text-xs font-bold text-white">{{ statLabel(stat) }}</span>
+                                        <span v-if="ocrResult?.unsure?.includes(stat)" class="text-[10px] text-amber-300 font-bold">sprawdź</span>
+                                        <span v-else class="text-[10px] text-[#a68d60] font-bold">{{ stat }}</span>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-1.5">
+                                        <label class="text-[10px] font-bold text-[#a68d60] text-center">
+                                            <input v-model.number="pendingDino.stats[stat]" @focus="$event.target.select()" type="number" min="0" class="stat-input num text-base font-black text-white mb-0.5">
+                                            dzikie
+                                        </label>
+                                        <label class="text-[10px] font-bold text-fuchsia-300/80 text-center">
+                                            <input v-model.number="pendingDino.mut[stat]" @focus="$event.target.select()" type="number" min="0" max="255" :class="['stat-input mut num text-base font-black mb-0.5', pendingDino.mut[stat] ? 'text-fuchsia-300' : 'text-white/30']">
+                                            mutacje
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="text-xs text-[#a68d60] flex items-center justify-between px-4 py-3 rounded-xl bg-[#d4a358]/10 border border-[#d4a358]/20">
+                            <span>Poziom razem (z +1 widmowym)</span>
+                            <strong class="text-amber-400 num text-lg">{{ pendingLevelSum }} LVL</strong>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Przyciski akcji modalu -->
+                <div class="flex items-center justify-end gap-3 pt-4 border-t border-[#d4a358]/20">
+                    <button @click="closeAcceptModal" class="btn-secondary px-5 py-2.5 rounded-xl text-xs cursor-pointer">
+                        Anuluj
+                    </button>
+                    <button @click="savePendingDino" class="btn-gold px-6 py-2.5 rounded-xl text-xs flex items-center gap-2 cursor-pointer shadow-lg">
+                        <app-icon name="check" class="w-4 h-4"></app-icon>
+                        <span>{{ editMode ? 'Zapisz zmiany' : 'Zatwierdź i dodaj do tabeli' }}</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- MODAL TWORZENIA NOWEGO GATUNKU -->
+        <div v-if="showNewSpeciesModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+            <div class="glass rounded-3xl max-w-md w-full p-6 border border-[#d4a358]/30 flex flex-col gap-5 shadow-2xl">
+                <div class="flex items-center justify-between pb-3 border-b border-[#d4a358]/20">
+                    <h3 class="text-base font-black text-white uppercase tracking-tight flex items-center gap-2">
+                        <app-icon name="folder-plus" class="w-4 h-4 text-[#d4a358]"></app-icon>
+                        <span>Nowy gatunek na liście</span>
+                    </h3>
+                    <button @click="showNewSpeciesModal = false" class="text-white/50 hover:text-white cursor-pointer"><app-icon name="x" class="w-4 h-4"></app-icon></button>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <div>
+                        <label class="text-[11px] font-bold text-[#a68d60] uppercase tracking-wider mb-1 block">Wybierz gatunek</label>
+                        <select v-model="newSpeciesForm.species" class="w-full px-3 py-2.5 rounded-xl bg-[#14100c] border border-[#d4a358]/30 text-white text-xs font-bold focus:outline-none">
+                            <option v-for="name in availableSpeciesList" :key="name" :value="name">{{ name }}</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="text-[11px] font-bold text-[#a68d60] uppercase tracking-wider mb-1 block">Wariant (opcjonalnie)</label>
+                        <select v-model="newSpeciesForm.variant" class="w-full px-3 py-2.5 rounded-xl bg-[#14100c] border border-[#d4a358]/30 text-white text-xs font-bold focus:outline-none">
+                            <option value="">Standard (Zwykły)</option>
+                            <option v-for="v in getVariantsForSpecies(newSpeciesForm.species)" :key="v" :value="v">{{ v }}</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button @click="showNewSpeciesModal = false" class="btn-secondary px-4 py-2 rounded-xl text-xs cursor-pointer">Anuluj</button>
+                    <button @click="createNewSpeciesGroup" class="btn-gold px-5 py-2 rounded-xl text-xs cursor-pointer">Utwórz gatunek</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOAST POWIADOMIENIA -->
+        <transition 
+            enter-active-class="transition duration-300 ease-out" 
+            enter-from-class="transform translate-y-4 opacity-0" 
+            enter-to-class="transform translate-y-0 opacity-100" 
+            leave-active-class="transition duration-200 ease-in" 
+            leave-from-class="transform translate-y-0 opacity-100" 
+            leave-to-class="transform translate-y-4 opacity-0"
+        >
+            <div v-if="toast.show" class="fixed bottom-6 right-6 z-50 px-5 py-3 rounded-2xl glass border border-[#d4a358] shadow-[0_0_25px_rgba(212,163,88,0.35)] flex items-center gap-3 text-xs font-bold text-white">
+                <app-icon name="check-circle-2" class="w-4 h-4 text-[#d4a358]"></app-icon>
+                <span>{{ toast.message }}</span>
+            </div>
+        </transition>
+
+    </div>
+
+    <!-- SKRYPT LOGIKI VUE -->
+    <script>
+        const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
+
+        
+        // Cache wygenerowanych ikon SVG Lucide - bez niszczenia wirtualnego drzewa DOM Vue
+        const iconCache = new Map();
+        function getLucideSvg(name) {
+            if (!name || typeof lucide === 'undefined') return '';
+            if (iconCache.has(name)) return iconCache.get(name);
+            const pascal = name
+                .split('-')
+                .map(p => p.charAt(0).toUpperCase() + p.slice(1))
+                .join('');
+            const iconDef = (lucide.icons && lucide.icons[pascal]) || lucide[pascal];
+            if (!iconDef) return '';
+            const el = lucide.createElement(iconDef);
+            if (!el) return '';
+            el.setAttribute('class', 'w-full h-full');
+            const svgStr = el.outerHTML;
+            iconCache.set(name, svgStr);
+            return svgStr;
+        }
+
+        const emptyStats = () => ({ HP: 0, STAM: 0, WH: 0, DMG: 0, OX: 0, FOOD: 0 });
+        // OCR i starsze wpisy mają "male"/"female", strona używa M/F
+        const normalizeSex = (sex) => ({ M: 'M', F: 'F', MALE: 'M', FEMALE: 'F' })[String(sex || '').toUpperCase()] || '';
+
+        // Słownik gatunków z bazy w układzie, którego używa odczyt zrzutów
+        function toRegistry(rows) {
+            const reg = {};
+            for (const r of rows) {
+                const e = reg[r.gatunek] ||= {};
+                if (r.ikonka) e.img ||= r.ikonka;
+                if (!r.wariant) e.base = r.cena_bazowa || undefined;
+                else (e.variants ||= {})[r.wariant] = r.cena_bazowa || 0;
+            }
+            return reg;
+        }
+
+        const startApp = (species) => {
+        const app = createApp({
+
+            setup() {
+                // Stan danych hodowlanych
+                const speciesGroups = ref([]);
+                const activeGroupId = ref(null);
+
+                // Stan OCR i wklejania
+                const isProcessing = ref(false);
+                const isDragging = ref(false);
+                const ocrProgressText = ref('');
+                const previewImageUrl = ref(null);
+                const ocrResult = ref(null);
+
+                // Stan modali
+                const showAcceptModal = ref(false);
+                const showNewSpeciesModal = ref(false);
+                const editMode = ref(false);
+                const editingSpecimenId = ref(null);
+
+                // Wybór ceny do skopiowania i modyfikator (+100, +1k)
+                // Domyślnie wybrana cena to MINIMALNA ('min')
+                const selectedPriceMode = ref('min'); // 'min' lub 'sug'
+                const priceOffset = ref(0);
+
+                const selectPriceMode = (mode) => {
+                    selectedPriceMode.value = mode;
+                    priceOffset.value = 0;
+                    refreshIcons();
+                };
+
+                // Zaokrąglanie ceny do kopiowania, zawsze w górę: 0 (bez), 100 albo 500
+                const ROUND_KEY = 'haluszki_zaokraglanie';
+                const savedRound = localStorage.getItem(ROUND_KEY);
+                const priceRound = ref(['0', '100', '500'].includes(savedRound) ? Number(savedRound) : 100);
+                const setPriceRound = (step) => {
+                    priceRound.value = step;
+                    localStorage.setItem(ROUND_KEY, String(step));
+                };
+                const roundUp = (price) => priceRound.value ? Math.ceil(price / priceRound.value) * priceRound.value : price;
+                const basePrice = computed(() => activeCalculatedPrice.value[selectedPriceMode.value] || 0);
+
+                const adjustPrice = (amount) => {
+                    if (priceStatus.value !== 'ok') return;
+                    let target = effectivePrice.value + amount;
+                    // przy obniżaniu schodzimy na niższy próg, inaczej zaokrąglenie cofałoby zmianę
+                    if (amount < 0 && priceRound.value) target = Math.floor(target / priceRound.value) * priceRound.value;
+                    // Regulamin: nie wolno schodzić poniżej ceny minimalnej
+                    priceOffset.value = Math.max(activeCalculatedPrice.value.min, target) - basePrice.value;
+                };
+
+                const resetPriceOffset = () => {
+                    priceOffset.value = 0;
+                };
+
+                // Dane formularza tymczasowego
+                const pendingDino = ref({
+                    species: 'ARGENTAVIS',
+                    variant: '',
+                    name: 'M1',
+                    sex: 'M',
+                    stats: { HP: 0, STAM: 0, WH: 0, DMG: 0, OX: 0, FOOD: 0 },
+                    mut: emptyStats()
+                });
+
+                const newSpeciesForm = ref({
+                    species: 'ARGENTAVIS',
+                    variant: ''
+                });
+
+                // Toast
+                const toast = ref({ show: false, message: '' });
+                const showToast = (msg) => {
+                    toast.value = { show: true, message: msg };
+                    setTimeout(() => { toast.value.show = false; }, 3200);
+                };
+
+                // Ceny liczy kalkulator serwera (funkcja "cena" w Supabase), tu tylko ceny bazowe gatunków
+                const pricingData = {
+                    speciesBase: toRegistry(species)
+                };
+
+                // Etykiety statystyk
+                const statLabel = (k) => {
+                    const map = { HP: 'Zdrowie', STAM: 'Stamina', WH: 'Waga', DMG: 'Obrażenia', OX: 'Tlen', FOOD: 'Jedzenie' };
+                    return map[k] || k;
+                };
+
+                // Lista dostępnych gatunków z DINO_REGISTRY
+                const availableSpeciesList = computed(() => {
+                    const reg = pricingData.speciesBase;
+                    return Object.keys(reg).sort();
+                });
+
+                // Dostępne warianty dla danego gatunku
+                const getVariantsForSpecies = (sp) => {
+                    const entry = pricingData.speciesBase[sp];
+                    if (entry && entry.variants) {
+                        return Object.keys(entry.variants);
+                    }
+                    return [];
+                };
+
+                const availableVariantsForPending = computed(() => {
+                    return getVariantsForSpecies(pendingDino.value.species);
+                });
+
+                const onSpeciesChanged = () => {
+                    const vars = availableVariantsForPending.value;
+                    if (!vars.includes(pendingDino.value.variant)) {
+                        pendingDino.value.variant = '';
+                    }
+                };
+
+                // Obliczanie sumy poziomów dla formularza oczekującego (+1 widmowy poziom)
+                const pendingLevelSum = computed(() => getSpecimenSum(pendingDino.value));
+
+                // Porównanie z poziomem ze zrzutu (bez punktów po oswojeniu, prędkości i craftingu)
+                const readCheck = computed(() => {
+                    const r = ocrResult.value;
+                    if (!r) return {};
+                    if (r.level == null) return { ok: false, title: 'Nie odczytano poziomu', hint: 'Porównaj liczby ze zrzutem.' };
+                    let expected = r.level;
+                    for (const [k, v] of Object.entries(r.stats)) expected -= STAT_KEYS.includes(k) ? v.tamed : v.wild + v.mut + v.tamed;
+                    const sum = pendingLevelSum.value, title = `Suma poziomów: ${sum} / ${expected}`;
+                    if (sum !== expected) return { ok: false, title, hint: 'Suma się nie zgadza. Popraw liczby według zrzutu.' };
+                    if (r.unsure.length) return { ok: true, title, hint: 'Suma się zgadza, ale dla pewności porównaj liczby ze zrzutem.' };
+                    return { ok: true, title, hint: 'Wszystkie statystyki zgadzają się z poziomem.' };
+                });
+
+                // Aktywna grupa gatunku
+                const activeGroup = computed(() => {
+                    if (!activeGroupId.value && speciesGroups.value.length > 0) {
+                        return speciesGroups.value[0];
+                    }
+                    return speciesGroups.value.find(g => g.id === activeGroupId.value) || null;
+                });
+
+                const sortedGroups = computed(() => [...speciesGroups.value].sort((a, b) =>
+                    a.species.localeCompare(b.species) || (a.variant || '').localeCompare(b.variant || '')));
+
+                const hasAnyData = computed(() => speciesGroups.value.length > 0);
+
+                // Pobranie ikony dinozaura
+                const getDinoImg = (name) => {
+                    const img = pricingData.speciesBase[(name || '').split('-')[0].trim().toUpperCase()]?.img;
+                    // Te same ikonki co w sklepiku
+                    return img ? '../../ico/' + img : null;
+                };
+
+                // Punkty mutacji i suma (dzikie + mutacje) dla jednej statystyki
+                const getMut = (specimen, k) => Number(specimen.mut?.[k]) || 0;
+                const getTotal = (specimen, k) => (Number(specimen.stats[k]) || 0) + getMut(specimen, k);
+
+                // Najlepsza statystyka = największa suma dzikich i mutacji. Przy remisie
+                // bierzemy więcej mutacji, bo to daje wyższą (bezpieczniejszą) cenę minimalną.
+                const calculateBest = (group) => {
+                    const best = { wild: emptyStats(), mut: emptyStats(), total: emptyStats() };
+                    for (const s of group?.specimens || []) {
+                        for (const k of STAT_KEYS) {
+                            const total = getTotal(s, k);
+                            if (total > best.total[k] || (total === best.total[k] && getMut(s, k) > best.mut[k])) {
+                                best.total[k] = total;
+                                best.mut[k] = getMut(s, k);
+                                best.wild[k] = total - best.mut[k];
+                            }
+                        }
+                    }
+                    return best;
+                };
+
+                const activeBest = computed(() => calculateBest(activeGroup.value));
+
+                const isBest = (group, statKey, specimen) => {
+                    if ((group?.specimens?.length || 0) <= 1) return false;
+                    const best = activeBest.value.total[statKey];
+                    return best > 0 && getTotal(specimen, statKey) === best;
+                };
+
+                // Poziom osobnika (+1 widmowy poziom bazowy), razem z mutacjami
+                const getSpecimenSum = (specimen) => 1 + STAT_KEYS.reduce((sum, k) => sum + getTotal(specimen, k), 0);
+
+                // Połączony poziom (+1 widmowy poziom bazowy)
+                const activeCombinedLevel = computed(() => {
+                    const sum = STAT_KEYS.reduce((acc, k) => acc + activeBest.value.total[k], 0);
+                    return sum === 0 ? 0 : 1 + sum;
+                });
+
+                // Wycena aktywnego gatunku
+                const activePricing = computed(() => {
+                    if (!activeGroup.value) return { baseSpeciesPrice: 0, multiplier: 0 };
+                    const species = activeGroup.value.species;
+                    const variant = activeGroup.value.variant;
+                    const entry = pricingData.speciesBase[species];
+                    let baseSpeciesPrice = 0;
+                    if (entry) {
+                        baseSpeciesPrice = entry.base || (entry.variants && (entry.variants['(DLC)'] || entry.variants['DLC'])) || 0;
+                        if (variant && entry.variants) {
+                            if (entry.variants[variant]) {
+                                baseSpeciesPrice = entry.variants[variant];
+                            } else {
+                                const vClean = variant.replace(/[- ]/g, '').toUpperCase();
+                                const foundVar = Object.keys(entry.variants).find(v => {
+                                    const vKeyClean = v.toUpperCase().replace(/[- ]/g, '');
+                                    return vClean === vKeyClean || vClean.includes(vKeyClean) || vKeyClean.includes(vClean);
+                                });
+                                if (foundVar) baseSpeciesPrice = entry.variants[foundVar];
+                            }
+                        }
+                    }
+                    return { baseSpeciesPrice, multiplier: baseSpeciesPrice / 10000 };
+                });
+
+                // Kastracja: obowiązkowa od 100 pkt mutacji w dowolnej statystyce
+                const mustNeuter = computed(() => STAT_KEYS.some(k => activeBest.value.mut[k] >= 100));
+                const isNeutered = computed(() => mustNeuter.value || !!activeGroup.value?.neutered);
+
+                // Cena połączonego dino z kalkulatora serwera
+                const activeCalculatedPrice = ref({ min: 0, sug: 0 });
+                const priceStatus = ref('off'); // 'ok' | 'loading' | 'off'
+                const priceQuery = computed(() => {
+                    const shop = activePricing.value.baseSpeciesPrice;
+                    const lvl = activeCombinedLevel.value;
+                    if (!shop || !lvl) return '';
+                    return JSON.stringify({ shop, lvl, neutered: isNeutered.value, traits: STAT_KEYS.map(k => activeBest.value.mut[k]) });
+                });
+                let priceRequest = 0;
+                const fetchPrice = async () => {
+                    const query = priceQuery.value;
+                    const request = ++priceRequest;
+                    activeCalculatedPrice.value = { min: 0, sug: 0 };
+                    priceOffset.value = 0;
+                    if (!query) { priceStatus.value = 'off'; return; }
+                    priceStatus.value = 'loading';
+                    try {
+                        const { data: price, error } = await db.functions.invoke('cena', { body: JSON.parse(query) });
+                        if (error) throw error;
+                        if (request !== priceRequest) return;
+                        activeCalculatedPrice.value = price;
+                        priceStatus.value = 'ok';
+                    } catch (e) {
+                        if (request === priceRequest) priceStatus.value = 'off';
+                    }
+                    refreshIcons();
+                };
+                watch(priceQuery, fetchPrice);
+
+                // Wyliczona cena do skopiowania (domyślnie MINIMALNA + ewentualny offset)
+                const effectivePrice = computed(() => roundUp(basePrice.value + priceOffset.value));
+
+                // Formatowanie liczb i cen
+                const formatPrice = (p) => p ? p.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") : "—";
+                const formatNumber = (n) => n ? n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") : "0";
+
+                // KOPIOWANIE WIERSZA DLA TABELI EXCEL (TSV)
+                const copyRowForExcel = (group) => {
+                    if (!group) return;
+                    if (priceStatus.value !== 'ok') return;
+                    const { wild, mut } = calculateBest(group);
+                    const dinekName = group.variant ? `${group.species}-${group.variant}` : group.species;
+                    const cena = formatPrice(effectivePrice.value);
+                    const typ = ""; // typ pozostaje pusty zgodnie z prośbą
+                    const lvl = activeCombinedLevel.value;
+
+                    const rowCells = [dinekName, cena, typ, lvl, ...STAT_KEYS.flatMap(k => [wild[k], mut[k] || ""])];
+
+                    const tsvString = rowCells.join('\t');
+                    navigator.clipboard.writeText(tsvString).then(() => {
+                        showToast(`Skopiowano wiersz dla ${dinekName} (${cena} DD, LVL ${lvl})! Wklej w Excelu (Ctrl+V).`);
+                    }).catch(err => {
+                        console.error('Błąd kopiowania:', err);
+                        showToast('Błąd schowka - zezwól na dostęp.');
+                    });
+                };
+
+                // ZARZĄDZANIE ODCZYTEM Z OCR
+                const processImage = async (blob) => {
+                    if (isProcessing.value) return;
+                    isProcessing.value = true;
+                    ocrProgressText.value = 'Inicjalizacja rozpoznawania...';
+                    previewImageUrl.value = URL.createObjectURL(blob);
+                    ocrResult.value = null;
+
+                    try {
+                        const res = await ArkOCR.recognize(blob, {
+                            registry: pricingData.speciesBase,
+                            onProgress: (pass, total) => {
+                                ocrProgressText.value = `Rozpoznawanie... przebieg ${pass}/${total}`;
+                            }
+                        });
+                        console.log('Wynik OCR:', res);
+                        ocrResult.value = res;
+
+                        // Ustalenie gatunku
+                        // nieodczytany gatunek zostaje pusty, żeby nie wpisać złego
+                        const matchedSpecies = res.nameMatched ? res.name : '';
+
+                        // Ustalenie płci i domyślnego ID
+                        const sex = normalizeSex(res.sex);
+                        let existingGroup = speciesGroups.value.find(g => g.species === matchedSpecies && g.variant === (res.variant || ''));
+                        let nextIndex = 1;
+                        if (existingGroup) {
+                            const sameSexCount = existingGroup.specimens.filter(s => s.sex === sex).length;
+                            nextIndex = sameSexCount + 1;
+                        }
+                        const defaultName = sex ? `${sex}${nextIndex}` : `Dino${nextIndex}`;
+
+                        // Przygotowanie danych do zatwierdzenia
+                        pendingDino.value = {
+                            species: matchedSpecies,
+                            variant: res.variant || '',
+                            name: defaultName,
+                            sex: sex,
+                            stats: {
+                                HP: res.stats?.HP?.wild ?? 0,
+                                STAM: res.stats?.STAM?.wild ?? 0,
+                                WH: res.stats?.WH?.wild ?? 0,
+                                DMG: res.stats?.DMG?.wild ?? 0,
+                                OX: res.stats?.OX?.wild ?? 0,
+                                FOOD: res.stats?.FOOD?.wild ?? 0
+                            },
+                            mut: Object.fromEntries(STAT_KEYS.map(k => [k, res.stats?.[k]?.mut ?? 0]))
+                        };
+
+                        editMode.value = false;
+                        editingSpecimenId.value = null;
+                        showAcceptModal.value = true;
+                    } catch (err) {
+                        console.error('Błąd OCR:', err);
+                        showToast('Błąd rozpoznawania: ' + err.message);
+                    } finally {
+                        isProcessing.value = false;
+                        refreshIcons();
+                    }
+                };
+
+                // Obsługa wklejania (paste)
+                const handlePaste = (e) => {
+                    const tag = e.target?.tagName?.toLowerCase();
+                    if (tag === 'input' && e.target?.type !== 'file') return;
+                    if (tag === 'textarea') return;
+
+                    const cb = e.clipboardData || window.clipboardData;
+                    if (!cb) return;
+
+                    let imageFile = null;
+
+                    if (cb.files && cb.files.length > 0) {
+                        for (let i = 0; i < cb.files.length; i++) {
+                            const f = cb.files[i];
+                            if (f.type && f.type.startsWith('image/')) {
+                                imageFile = f;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (!imageFile && cb.items && cb.items.length > 0) {
+                        for (let i = 0; i < cb.items.length; i++) {
+                            const item = cb.items[i];
+                            if (item.type && item.type.startsWith('image/')) {
+                                imageFile = item.getAsFile();
+                                if (imageFile) break;
+                            }
+                        }
+                    }
+
+                    if (imageFile) {
+                        e.preventDefault();
+                        processImage(imageFile);
+                    }
+                };
+
+                // Obsługa przeciągania (drag and drop)
+                const handleDrop = (e) => {
+                    isDragging.value = false;
+                    const file = e.dataTransfer?.files?.[0];
+                    if (file && file.type.startsWith('image/')) {
+                        processImage(file);
+                    }
+                };
+
+                // Wybór pliku z dysku
+                const triggerPasteOrUpload = () => {
+                    const el = document.getElementById('screenFileInput');
+                    if (el) {
+                        el.click();
+                    }
+                };
+
+                const handleFileSelected = (e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                        processImage(file);
+                        e.target.value = ''; // Reset inputa
+                    }
+                };
+
+                // Zapisywanie zatwierdzonego osobnika
+                const savePendingDino = () => {
+                    const data = pendingDino.value;
+                    if (!data.species) { showToast('Wybierz gatunek z listy.'); return; }
+
+                    // Szukamy istniejącej grupy gatunku
+                    let group = speciesGroups.value.find(g => g.species === data.species && g.variant === data.variant);
+                    if (!group) {
+                        group = {
+                            id: 'group_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                            species: data.species,
+                            variant: data.variant,
+                            specimens: []
+                        };
+                        speciesGroups.value.push(group);
+                    }
+
+                    if (editMode.value && editingSpecimenId.value) {
+                        // Aktualizacja istniejącego
+                        const targetSpecimen = group.specimens.find(s => s.id === editingSpecimenId.value);
+                        if (targetSpecimen) {
+                            targetSpecimen.name = data.name;
+                            targetSpecimen.sex = data.sex;
+                            targetSpecimen.stats = { ...data.stats };
+                            targetSpecimen.mut = { ...data.mut };
+                            targetSpecimen.listDirty = !!targetSpecimen.listId;
+                        } else {
+                            // Jeśli zmieniono grupę gatunku podczas edycji
+                            let listId;
+                            for (const g of speciesGroups.value) {
+                                const idx = g.specimens.findIndex(s => s.id === editingSpecimenId.value);
+                                if (idx !== -1) {
+                                    listId = g.specimens[idx].listId;
+                                    g.specimens.splice(idx, 1);
+                                    break;
+                                }
+                            }
+                            group.specimens.push({
+                                id: editingSpecimenId.value,
+                                name: data.name,
+                                sex: data.sex,
+                                stats: { ...data.stats },
+                                mut: { ...data.mut },
+                                listId,
+                                listDirty: !!listId
+                            });
+                        }
+                        showToast(`Zaktualizowano osobnika ${data.name}!`);
+                    } else {
+                        // Dodanie nowego
+                        group.specimens.push({
+                            id: 'specimen_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                            name: data.name || 'Dino',
+                            sex: data.sex,
+                            stats: { ...data.stats },
+                            mut: { ...data.mut }
+                        });
+                        showToast(`Dodano ${data.name} do ${data.species}!`);
+                    }
+
+                    activeGroupId.value = group.id;
+                    closeAcceptModal();
+                    saveToLocalStorage();
+                    refreshIcons();
+                };
+
+                const closeAcceptModal = () => {
+                    showAcceptModal.value = false;
+                    editMode.value = false;
+                    editingSpecimenId.value = null;
+                };
+
+                // Ręczne dodawanie
+                const openManualAddModal = () => {
+                    previewImageUrl.value = null;
+                    ocrResult.value = null;
+                    const defaultSp = activeGroup.value ? activeGroup.value.species : 'ARGENTAVIS';
+                    const defaultVar = activeGroup.value ? activeGroup.value.variant : '';
+                    pendingDino.value = {
+                        species: defaultSp,
+                        variant: defaultVar,
+                        name: 'M1',
+                        sex: 'M',
+                        stats: { HP: 0, STAM: 0, WH: 0, DMG: 0, OX: 0, FOOD: 0 },
+                        mut: emptyStats()
+                    };
+                    editMode.value = false;
+                    editingSpecimenId.value = null;
+                    showAcceptModal.value = true;
+                    refreshIcons();
+                };
+
+                const openManualAddForActiveGroup = () => {
+                    openManualAddModal();
+                };
+
+                // Edycja istniejącego osobnika
+                const editSpecimen = (specimen) => {
+                    if (!activeGroup.value) return;
+                    previewImageUrl.value = null;
+                    ocrResult.value = null;
+                    pendingDino.value = {
+                        species: activeGroup.value.species,
+                        variant: activeGroup.value.variant,
+                        name: specimen.name,
+                        sex: specimen.sex,
+                        stats: { ...specimen.stats },
+                        mut: { ...emptyStats(), ...specimen.mut }
+                    };
+                    editMode.value = true;
+                    editingSpecimenId.value = specimen.id;
+                    showAcceptModal.value = true;
+                    refreshIcons();
+                };
+
+                // Usuwanie osobnika
+                const deleteSpecimen = (group, specimen) => {
+                    if (!confirm(`Czy na pewno usunąć osobnika ${specimen.name}?`)) return;
+                    group.specimens = group.specimens.filter(s => s.id !== specimen.id);
+                    saveToLocalStorage();
+                    showToast(`Usunięto ${specimen.name}.`);
+                };
+
+                // Tworzenie nowej pustej grupy gatunku
+                const openNewSpeciesModal = () => {
+                    newSpeciesForm.value = {
+                        species: availableSpeciesList.value[0] || 'ARGENTAVIS',
+                        variant: ''
+                    };
+                    showNewSpeciesModal.value = true;
+                    refreshIcons();
+                };
+
+                const createNewSpeciesGroup = () => {
+                    const sp = newSpeciesForm.value.species;
+                    const vr = newSpeciesForm.value.variant;
+                    let existing = speciesGroups.value.find(g => g.species === sp && g.variant === vr);
+                    if (!existing) {
+                        existing = {
+                            id: 'group_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                            species: sp,
+                            variant: vr,
+                            specimens: []
+                        };
+                        speciesGroups.value.push(existing);
+                    }
+                    activeGroupId.value = existing.id;
+                    showNewSpeciesModal.value = false;
+                    saveToLocalStorage();
+                    showToast(`Aktywowano gatunek ${sp}!`);
+                };
+
+                // Edycja wariantu aktywnej grupy
+                const openEditGroupModal = (group) => {
+                    const newVar = prompt(`Podaj wariant dla ${group.species} (np. ABERRANT, X, R, S, lub zostaw puste dla Standard):`, group.variant);
+                    if (newVar !== null) {
+                        group.variant = newVar.trim().toUpperCase();
+                        group.specimens.forEach(s => { s.listDirty = !!s.listId; });
+                        saveToLocalStorage();
+                        showToast(`Zmieniono wariant na: ${group.variant || 'Standard'}`);
+                    }
+                };
+
+                const confirmDeleteGroup = (group) => {
+                    if (!confirm(`Czy na pewno usunąć cały gatunek ${group.species} wraz ze wszystkimi (${(group.specimens ? group.specimens.length : 0)}) osobnikami?`)) return;
+                    speciesGroups.value = speciesGroups.value.filter(g => g.id !== group.id);
+                    if (speciesGroups.value.length > 0) {
+                        activeGroupId.value = speciesGroups.value[0].id;
+                    } else {
+                        activeGroupId.value = null;
+                    }
+                    saveToLocalStorage();
+                    showToast(`Usunięto gatunek ${group.species}.`);
+                };
+
+                // Trwałość w LocalStorage
+                const STORAGE_KEY = 'haluszki_breeding_registry_v1';
+
+                // Walidacja i czyszczenie struktury grup i osobników
+                const sanitizeGroups = (data) => {
+                    if (!Array.isArray(data)) return [];
+                    return data
+                        .filter(g => g && typeof g === 'object' && g.species && typeof g.species === 'string')
+                        .map(g => ({
+                            id: g.id || ('group_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5)),
+                            species: g.species,
+                            variant: g.variant || '',
+                            neutered: !!g.neutered,
+                            specimens: Array.isArray(g.specimens) ? g.specimens.filter(s => s && typeof s === 'object' && s.stats).map(s => ({
+                                id: s.id || ('specimen_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5)),
+                                name: s.name || 'Dino',
+                                sex: normalizeSex(s.sex),
+                                listId: s.listId || undefined,
+                                listDirty: !!s.listDirty,
+                                stats: {
+                                    HP: Number(s.stats?.HP) || 0,
+                                    STAM: Number(s.stats?.STAM) || 0,
+                                    WH: Number(s.stats?.WH) || 0,
+                                    DMG: Number(s.stats?.DMG) || 0,
+                                    OX: Number(s.stats?.OX) || 0,
+                                    FOOD: Number(s.stats?.FOOD) || 0
+                                },
+                                mut: s.mut ? Object.fromEntries(STAT_KEYS.map(k => [k, Number(s.mut[k]) || 0])) : undefined
+                            })) : []
+                        }));
+                };
+
+                // LISTA DINO TRIBU (Supabase). Łącznik jest prywatnym brudnopisem w tej przeglądarce,
+                // na wspólną listę dino trafia dopiero po kliknięciu "Dodaj na listę".
+                const isSaving = ref(false);
+                const listCounts = ref({}); // gatunek_id -> lista id dino
+
+                const findSpeciesRow = (group) => species.find(r => r.gatunek === group.species && r.wariant === (group.variant || ''));
+
+                const refreshListCounts = async () => {
+                    try {
+                        const counts = {};
+                        for (const d of await loadAll('dino', 'id,gatunek_id')) (counts[d.gatunek_id] ||= []).push(d.id);
+                        listCounts.value = counts;
+                    } catch (e) {
+                        console.warn('Nie udało się sprawdzić listy dino:', e);
+                    }
+                };
+
+                // Ile dino tego gatunku jest na liście, a nie ma ich jeszcze w łączniku
+                const fromListCount = computed(() => {
+                    const g = activeGroup.value, row = g && findSpeciesRow(g);
+                    if (!row) return 0;
+                    const here = new Set(g.specimens.map(s => s.listId));
+                    return (listCounts.value[row.id] || []).filter(id => !here.has(id)).length;
+                });
+
+                // Zapis na liście: istniejący wpis poprawia, a skasowany lub nowy dodaje
+                const saveToList = async (group, values, listId) => {
+                    const row = findSpeciesRow(group);
+                    if (!row) throw new Error(`Wariantu ${group.species} ${group.variant || 'Standard'} nie ma w słowniku. Dodaj go w zakładce Gatunki na liście dino.`);
+                    const record = { gatunek_id: row.id, ...values };
+                    if (listId) {
+                        const { data, error } = await db.from('dino').update({ ...record, zmieniono: new Date().toISOString() }).eq('id', listId).select('id');
+                        if (error) throw error;
+                        if (data.length) return listId;
+                    }
+                    const { data, error } = await db.from('dino').insert(record).select('id').single();
+                    if (error) throw error;
+                    return data.id;
+                };
+
+                const withSaving = async (work) => {
+                    if (isSaving.value) return;
+                    isSaving.value = true;
+                    try {
+                        await work();
+                        await refreshListCounts();
+                    } catch (e) {
+                        console.error('Błąd listy dino:', e);
+                        showToast(e.code || !e.message ? 'Nie udało się zapisać na liście. Spróbuj ponownie.' : e.message);
+                    } finally {
+                        isSaving.value = false;
+                    }
+                };
+
+                const addSpecimenToList = (group, specimen) => withSaving(async () => {
+                    specimen.listId = await saveToList(group, { nazwa: specimen.name, plec: specimen.sex, ...statColumns(specimen.stats, specimen.mut) }, specimen.listId);
+                    specimen.listDirty = false;
+                    saveToLocalStorage();
+                    showToast(`${specimen.name} jest na liście dino.`);
+                });
+
+                const addBestToList = (group) => withSaving(async () => {
+                    const { wild, mut } = calculateBest(group);
+                    await saveToList(group, { nazwa: 'BEST', kastrat: isNeutered.value, ...statColumns(wild, mut) });
+                    showToast(`Połączenie ${group.species} jest na liście dino.`);
+                });
+
+                const pullFromList = (group) => withSaving(async () => {
+                    const { data, error } = await db.from('dino').select('*').eq('gatunek_id', findSpeciesRow(group).id).order('id');
+                    if (error) throw error;
+                    const here = new Set(group.specimens.map(s => s.listId));
+                    const fresh = data.filter(d => !here.has(d.id));
+                    group.specimens.push(...fresh.map(d => ({
+                        id: 'lista_' + d.id,
+                        name: d.nazwa,
+                        sex: d.plec,
+                        stats: Object.fromEntries(STAT_KEYS.map(k => [k, d[k.toLowerCase()]])),
+                        mut: Object.fromEntries(STAT_KEYS.map(k => [k, d['mut_' + k.toLowerCase()]])),
+                        listId: d.id
+                    })));
+                    saveToLocalStorage();
+                    showToast(`Wczytano z listy: ${fresh.length}.`);
+                });
+
+                const saveToLocalStorage = () => {
+                    try {
+                        const clean = sanitizeGroups(speciesGroups.value);
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+                    } catch (e) {
+                        console.error('Błąd zapisu w localStorage:', e);
+                    }
+                };
+
+                const loadFromLocalStorage = () => {
+                    try {
+                        const raw = localStorage.getItem(STORAGE_KEY);
+                        if (raw) {
+                            const parsed = JSON.parse(raw);
+                            const clean = sanitizeGroups(parsed);
+                            speciesGroups.value = clean;
+                            if (clean.length > 0) {
+                                activeGroupId.value = clean[0].id;
+                            }
+                        }
+                    } catch (e) {
+                        console.error('Błąd odczytu z localStorage:', e);
+                    }
+                };
+
+                // Eksport i import JSON
+                const exportData = () => {
+                    const jsonStr = JSON.stringify(speciesGroups.value, null, 2);
+                    const blob = new Blob([jsonStr], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `haluszki_hodowla_${new Date().toISOString().slice(0, 10)}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    showToast('Wyeksportowano bazę do pliku JSON!');
+                };
+
+                const importData = (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        try {
+                            const imported = JSON.parse(event.target.result);
+                            if (Array.isArray(imported)) {
+                                speciesGroups.value = sanitizeGroups(imported);
+                                if (speciesGroups.value.length > 0) {
+                                    activeGroupId.value = speciesGroups.value[0].id;
+                                }
+                                saveToLocalStorage();
+                                showToast('Pomyślnie zaimportowano bazę!');
+                            } else {
+                                alert('Nieprawidłowy format pliku JSON.');
+                            }
+                        } catch (err) {
+                            alert('Błąd odczytu pliku: ' + err.message);
+                        }
+                    };
+                    reader.readAsText(file);
+                    e.target.value = '';
+                };
+
+                const confirmClearAll = () => {
+                    if (confirm('Wyczyścić cały łącznik? Tego nie da się cofnąć. Lista dino tribu zostaje bez zmian.')) {
+                        speciesGroups.value = [];
+                        activeGroupId.value = null;
+                        localStorage.removeItem(STORAGE_KEY);
+                        showToast('Wyczyszczono łącznik.');
+                    }
+                };
+
+                const refreshIcons = () => {
+                    nextTick(() => {
+                        if (typeof lucide !== 'undefined') lucide.createIcons();
+                    });
+                };
+
+                onMounted(() => {
+                    loadFromLocalStorage();
+                    document.addEventListener('paste', handlePaste);
+                    window.addEventListener('paste', handlePaste);
+                    refreshIcons();
+                    refreshListCounts();
+                });
+
+                watch([speciesGroups, activeGroupId, showAcceptModal, showNewSpeciesModal], () => {
+                    refreshIcons();
+                });
+
+                watch(activeGroupId, () => {
+                    priceOffset.value = 0;
+                    selectedPriceMode.value = 'min';
+                });
+
+                return {
+                    isSaving, fromListCount, addSpecimenToList, addBestToList, pullFromList,
+                    speciesGroups, activeGroupId, activeGroup, hasAnyData,
+                    isProcessing, isDragging, ocrProgressText, previewImageUrl, ocrResult,
+                    showAcceptModal, showNewSpeciesModal, editMode, pendingDino, newSpeciesForm,
+                    pendingLevelSum, availableSpeciesList, availableVariantsForPending,
+                    activeBest,
+                    sortedGroups,
+                    priceRound,
+                    setPriceRound,
+                    basePrice,
+                    readCheck,
+                    getMut,
+                    mustNeuter,
+                    isNeutered,
+                    priceStatus,
+                    fetchPrice,
+                    saveToLocalStorage, activeCombinedLevel, activePricing, activeCalculatedPrice,
+                    selectedPriceMode, priceOffset, selectPriceMode, adjustPrice, resetPriceOffset, effectivePrice,
+                    toast, statLabel, formatPrice, formatNumber, getDinoImg, isBest, getSpecimenSum,
+                    copyRowForExcel, triggerPasteOrUpload, handleDrop, handleFileSelected,
+                    savePendingDino, closeAcceptModal, openManualAddModal, openManualAddForActiveGroup,
+                    editSpecimen, deleteSpecimen, openNewSpeciesModal, createNewSpeciesGroup,
+                    openEditGroupModal, confirmDeleteGroup, exportData, importData, confirmClearAll,
+                    onSpeciesChanged, getVariantsForSpecies
+                };
+            }
+        
+        });
+
+        // Bezpieczny komponent ikony Lucide w Vue - eliminuje wycieki i błędy replaceChild / insertBefore
+        app.component('app-icon', {
+            props: {
+                name: { type: String, required: true },
+                class: { type: [String, Array, Object], default: '' }
+            },
+            template: `<span class="inline-flex items-center justify-center shrink-0" :class="$props.class" v-html="svg"></span>`,
+            computed: {
+                svg() {
+                    return getLucideSvg(this.name);
+                }
+            }
+        });
+
+        document.getElementById('boot').remove();
+        app.mount('#app');
+        };
+
+        requireMember().then(loadSpecies).then(startApp).catch(showBootError);
+
+    </script>
+</body>
+</html>

@@ -1,7 +1,6 @@
 // Strefa tribu: logowanie przez Discorda. Dostępu do danych pilnuje baza (RLS),
 // ta strona tylko pokazuje odpowiedni widok.
 const el = id => document.getElementById(id);
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: 'pkce' } });
 
 function show(view, error) {
     ['loading', 'login', 'stranger', 'member'].forEach(v => { el('view-' + v).hidden = v !== view; });
@@ -29,8 +28,7 @@ async function start() {
         return;
     }
 
-    const identity = (session.user.identities || []).find(i => i.provider === 'discord');
-    const discordId = identity ? identity.id : '';
+    const discordId = discordIdOf(session);
     const me = members.find(m => m.discord_id === discordId);
     if (!me) {
         el('stranger-id').textContent = discordId || 'brak konta Discord';

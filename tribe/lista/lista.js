@@ -61,13 +61,13 @@ function startApp(me, speciesRows, offerRows) {
             // Gatunek oferty (bez wariantu), po nim grupujemy. Nazwy spoza słownika tracą tylko końcówkę wariantu.
             const speciesOf = dinek => speciesByName.value.get(nameKey(dinek))?.gatunek
                 ?? clean(dinek).replace(/(\s*-\s*(S|X|R|TEK)|\s+ABERRANT|\s*\(DLC\))$/, '');
-            const filters = reactive({ typ: '', dlc: '', kastrat: '' });
+            const filters = reactive({ typ: '', dlc: '', kastrat: '', siodlo: '' });
             const grouped = ref(true);
             const sort = reactive({ key: 'dinek', desc: false });
             const opened = reactive(new Set());
             const dlcNames = computed(() => [...new Set(offers.value.map(o => o.dlc).filter(Boolean))].sort());
-            const filtering = computed(() => !!(clean(search.value) || filters.typ || filters.dlc || filters.kastrat));
-            const clearFilters = () => { search.value = ''; filters.typ = filters.dlc = filters.kastrat = ''; };
+            const filtering = computed(() => !!(clean(search.value) || filters.typ || filters.dlc || filters.kastrat || filters.siodlo));
+            const clearFilters = () => { search.value = ''; filters.typ = filters.dlc = filters.kastrat = filters.siodlo = ''; };
             const sortBy = key => {
                 if (sort.key === key) sort.desc = !sort.desc;
                 else Object.assign(sort, { key, desc: key !== 'dinek' && key !== 'typ' }); // liczby od największych
@@ -83,7 +83,8 @@ function startApp(me, speciesRows, offerRows) {
             const shownOffers = computed(() => offers.value.filter(o => clean(`${o.dinek} ${o.typ}`).includes(clean(search.value))
                 && (!filters.typ || o.typ === filters.typ)
                 && (!filters.dlc || (filters.dlc === '-' ? !o.dlc : o.dlc === filters.dlc))
-                && (!filters.kastrat || !!o.kastrat === (filters.kastrat === 'tak'))).sort(compare));
+                && (!filters.kastrat || !!o.kastrat === (filters.kastrat === 'tak'))
+                && (!filters.siodlo || !!o.siodlo_max === (filters.siodlo === 'tak'))).sort(compare));
             const groups = computed(() => {
                 const map = new Map();
                 for (const o of shownOffers.value) {
@@ -116,6 +117,12 @@ function startApp(me, speciesRows, offerRows) {
             };
             const overMutated = o => COLUMNS.some(c => c.startsWith('mut_') && o[c] >= 100);
             const mustNeuter = computed(() => !!offerForm.value && overMutated(offerForm.value));
+
+            // Siodło max z bazy: jeśli oferta bez mutacji ma je, mają je też wszystkie mutacje tego dino (i wariantu)
+            const isMutated = o => COLUMNS.some(c => c.startsWith('mut_') && o[c] > 0);
+            const sameName = dinek => offers.value.filter(o => nameKey(o.dinek) === nameKey(dinek));
+            const baseSaddle = computed(() => !!offerForm.value && isMutated(offerForm.value)
+                && sameName(offerForm.value.dinek).some(o => o.id !== offerForm.value.id && !isMutated(o) && o.siodlo_max));
 
             // Cena minimalna z kalkulatora serwera dla tego, co jest w formularzu
             const price = ref({ status: 'off' }); // off | unknown | loading | ok | error
@@ -190,7 +197,7 @@ function startApp(me, speciesRows, offerRows) {
                 const f = offerForm.value;
                 const record = {
                     dinek: clean(f.dinek), cena: f.cena, typ: f.typ, dlc: f.dlc || null,
-                    kastrat: f.kastrat || mustNeuter.value, siodlo_max: f.siodlo_max, nowosc: f.nowosc,
+                    kastrat: f.kastrat || mustNeuter.value, siodlo_max: f.siodlo_max || baseSaddle.value, nowosc: f.nowosc,
                     // puste pole to brak statystyki, a nie zero; mutacja 0 to brak mutacji
                     ...Object.fromEntries(COLUMNS.map(c => [c, Number.isFinite(f[c]) && (f[c] || !c.startsWith('mut_')) ? f[c] : null]))
                 };
@@ -201,11 +208,15 @@ function startApp(me, speciesRows, offerRows) {
                 if (checked.status === 'ok' && record.cena < checked.min) return say(`Za tanio. Cena minimalna to ${checked.min} DD.`, true);
                 if (checked.status !== 'ok' && !confirm('Nie udało się sprawdzić ceny minimalnej. Zapisać ofertę mimo to?')) return;
                 const saved = await must(f.id ? db.from('oferty').update(record).eq('id', f.id).select('id') : db.from('oferty').insert(record).select('id'));
+                // Zapisana baza z siodłem max przenosi je na istniejące oferty z mutacjami
+                const inherit = saved.length && record.siodlo_max && !isMutated(record)
+                    ? sameName(record.dinek).filter(o => isMutated(o) && !o.siodlo_max).map(o => o.id) : [];
+                if (inherit.length) await must(db.from('oferty').update({ siodlo_max: true }).in('id', inherit));
                 await reloadOffers();
                 if (!saved.length) return say('Tej oferty nie udało się zmienić. Mogła zostać w międzyczasie usunięta.', true);
                 offerForm.value = null;
                 opened.add(speciesOf(record.dinek));
-                say('Zapisano w sklepiku.');
+                say(inherit.length ? `Zapisano w sklepiku. Siodło max dodane też do ofert z mutacjami: ${inherit.length}.` : 'Zapisano w sklepiku.');
             }, offerErrors);
             // Kopia oferty jako punkt wyjścia do nowej
             const copyOffer = o => { openOffer({ ...o, id: undefined }); say('To kopia. Popraw, co trzeba, i zapisz jako nową ofertę.'); };
@@ -268,7 +279,7 @@ function startApp(me, speciesRows, offerRows) {
 
             return {
                 STAT_KEYS, level, isAdmin, tab, search, busy, message, shownSpecies, speciesNames, variantsOf,
-                OFFER_TYPES, DLC_NAMES, offers, shownOffers, offerNames, filters, grouped, sort, sortBy, dlcNames, filtering, clearFilters, offerRowsShown, isOpen, toggleGroup, allOpen, toggleAll, edit, editPrice, savePrice, copyOffer, offerForm, openOffer, offerFromDino, mustNeuter, tooCheap, priceText, price, priceRound, pickPrice, setPriceRound, adjustPrice, saveOffer, removeOffer,
+                OFFER_TYPES, DLC_NAMES, offers, shownOffers, offerNames, filters, grouped, sort, sortBy, dlcNames, filtering, clearFilters, offerRowsShown, isOpen, toggleGroup, allOpen, toggleAll, edit, editPrice, savePrice, copyOffer, offerForm, openOffer, offerFromDino, mustNeuter, tooCheap, priceText, price, priceRound, pickPrice, setPriceRound, adjustPrice, saveOffer, removeOffer, baseSaddle,
                 speciesForm, openSpecies, saveSpecies, removeSpecies, icons, knownIcon
             };
         }

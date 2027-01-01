@@ -43,7 +43,7 @@
                 <button @click="$refs.file.click()" :disabled="busy" class="btn-secondary px-4 py-2 rounded-xl text-sm" title="Plik JSON zapisany przyciskiem eksportu w łączniku">Wczytaj z pliku łącznika</button>
                 <input ref="file" type="file" accept=".json" class="hidden" @change="importFile">
             </template>
-            <button v-else-if="tab === 'sklepik'" v-show="canEditOffers" @click="openOffer()" class="btn-gold px-5 py-2 rounded-xl text-sm">Dodaj ofertę</button>
+            <button v-else-if="tab === 'sklepik'" @click="openOffer()" class="btn-gold px-5 py-2 rounded-xl text-sm">Dodaj ofertę</button>
             <button v-else @click="openSpecies()" class="btn-gold px-5 py-2 rounded-xl text-sm">Dodaj gatunek lub wariant</button>
         </div>
 
@@ -81,7 +81,7 @@
 
         <!-- OFERTY SKLEPIKU -->
         <template v-else-if="tab === 'sklepik'">
-            <p class="text-sm text-[#a68d60]">To są oferty widoczne dla klientów. {{ canEditOffers ? 'Każda zmiana od razu pokazuje się w sklepiku.' : 'Zmienia je tylko admin.' }}</p>
+            <p class="text-sm text-[#a68d60]">To są oferty widoczne dla klientów. Każda zmiana od razu pokazuje się w sklepiku.</p>
             <div class="glass rounded-2xl overflow-x-auto custom-scrollbar">
                 <table class="w-full text-sm">
                     <thead class="text-[#a68d60] text-xs">
@@ -100,10 +100,8 @@
                             <td class="p-3 text-right num font-bold text-amber-400">{{ o.lvl }}</td>
                             <td class="p-3 text-xs whitespace-nowrap text-[#e8d9b5]">{{ [o.kastrat && 'kastrat', o.siodlo_max && 'siodło max', o.nowosc && 'nowość', o.dlc && 'DLC ' + o.dlc].filter(Boolean).join(', ') }}</td>
                             <td class="p-3 whitespace-nowrap text-right">
-                                <template v-if="canEditOffers">
-                                    <button @click="openOffer(o)" class="underline px-2 py-1">Edytuj</button>
-                                    <button @click="removeOffer(o)" :disabled="busy" class="underline px-2 py-1 text-red-400">Usuń</button>
-                                </template>
+                                <button @click="openOffer(o)" class="underline px-2 py-1">Edytuj</button>
+                                <button @click="removeOffer(o)" :disabled="busy" class="underline px-2 py-1 text-red-400">Usuń</button>
                             </td>
                         </tr>
                         <tr v-if="!shownOffers.length"><td colspan="12" class="p-8 text-center text-[#a68d60]">Nic nie pasuje do wyszukiwania.</td></tr>

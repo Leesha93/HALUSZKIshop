@@ -1,4 +1,4 @@
-// Wspólna lista dino tribu, oferty sklepiku (tabela `oferty`, ta sama, którą czyta sklepik) oraz słownik gatunków. Gatunki może dodać każdy z tribu, zmienia i usuwa je admin (pilnuje tego baza).
+// Wspólna lista dino tribu, oferty sklepiku (tabela `oferty`, ta sama, którą czyta sklepik) oraz słownik gatunków. Oferty zmienia każdy z tribu. Gatunki może dodać każdy, zmienia i usuwa je admin (pilnuje tego baza).
 const COLUMNS = STAT_KEYS.flatMap(k => [k.toLowerCase(), 'mut_' + k.toLowerCase()]);
 const OFFER_TYPES = ['gryzak', 'wodny', 'zbieracz', 'latacz', 'pet']; // jak w tabeli `oferty`
 const level = d => 1 + COLUMNS.reduce((sum, c) => sum + (Number(d[c]) || 0), 0);
@@ -14,7 +14,6 @@ function startApp(me, speciesRows, dinoRows, offerRows) {
             const species = ref(speciesRows);
             const dinos = ref(dinoRows);
             const offers = ref(offerRows);
-            const canEditOffers = isAdmin;
             const tab = ref('dino');
             const search = ref('');
             const busy = ref(false);
@@ -132,6 +131,7 @@ function startApp(me, speciesRows, dinoRows, offerRows) {
                     ...Object.fromEntries(COLUMNS.map(c => [c, o?.[c] ?? null]))
                 };
             };
+            const offerErrors = { 23514: 'Nazwa nie może zawierać znaków < > " / \\ & ` $, a cena musi być większa od zera.' };
             const saveOffer = () => run(async () => {
                 const f = offerForm.value;
                 const record = {
@@ -146,7 +146,7 @@ function startApp(me, speciesRows, dinoRows, offerRows) {
                 if (!saved.length) return say('Tej oferty nie udało się zmienić. Mogła zostać w międzyczasie usunięta.', true);
                 offerForm.value = null;
                 say('Zapisano w sklepiku.');
-            });
+            }, offerErrors);
             const removeOffer = o => {
                 if (!confirm(`Usunąć ze sklepiku ofertę ${o.dinek} za ${o.cena} DD?`)) return;
                 run(async () => { await must(db.from('oferty').delete().eq('id', o.id)); await reloadOffers(); say('Usunięto ze sklepiku.'); });
@@ -177,7 +177,7 @@ function startApp(me, speciesRows, dinoRows, offerRows) {
             return {
                 STAT_KEYS, level, isAdmin, tab, search, busy, message, dinos, shownDinos, shownSpecies, speciesNames, variantsOf,
                 dinoForm, openDino, pickFirstVariant, saveDino, removeDino, importFile,
-                OFFER_TYPES, canEditOffers, offers, shownOffers, offerNames, offerForm, openOffer, saveOffer, removeOffer,
+                OFFER_TYPES, offers, shownOffers, offerNames, offerForm, openOffer, saveOffer, removeOffer,
                 speciesForm, openSpecies, saveSpecies, removeSpecies, icons, knownIcon
             };
         }

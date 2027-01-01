@@ -1,5 +1,29 @@
 // Koszyk: panel z prawej, zapis w przeglądarce i wysyłka zamówienia do funkcji `zamowienie`.
 // Ceny gotowych wariantów serwer i tak liczy od nowa z tabeli ofert.
+// Wygląd zamówienia na Discordzie: ten sam dla „Kopiuj zamówienie” przy dino i w koszyku.
+const ORDER_HEADER = '📦 **HALUSZKI SHOP — ZAMÓWIENIE**';
+const ORDER_LINE = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
+function orderBlock(i) {
+    const custom = i.custom ?? i.min !== i.sug;
+    const price = custom
+        ? `${formatPrice(i.min)} - ${formatPrice(i.sug)} DD (Wycena automatyczna)`
+        : `${formatPrice(i.min)} DD`;
+    const muts = MAIN_STATS.filter(s => i.mut[s.key]);
+    const total = muts.reduce((sum, s) => sum + i.mut[s.key], 0);
+    return [
+        `🦖 **Stworzenie:** ${i.dino}`,
+        i.ile > 1 && `🔢 **Ilość:** ${i.ile}`,
+        `📊 **Poziom całkowity:** ${i.lvl} LVL (Baza: ${i.baza} LVL)`,
+        `💰 **Cena:** ${price}${i.ile > 1 ? ' za sztukę' : ''}`,
+        i.plec && `🧬 **Płeć:** ${i.plec === 'samiec' ? 'Samiec ♂' : 'Samica ♀'}`,
+        i.wiek && `🐣 **Postać:** ${i.wiek === 'dorosly' ? 'Dorosły' : 'Do wyklucia na miejscu'}`,
+        i.kastrat && `✂️ **Kastrat:** TAK${i.kastratWym === undefined ? '' : i.kastratWym ? ' (Wymagany)' : ' (-20% w cenie)'}`,
+        muts.length && `\n🛠️ **Konfiguracja mutacji (+${total} pkt):**\n${muts.map(s => `• **${s.label}:** +${i.mut[s.key]} pkt`).join('\n')}`,
+        `\n🚚 **Dostępność:** ${custom ? 'Wycena indywidualna / realizacja na zamówienie' : 'Gotowy wariant z katalogu (2-12h)'}`,
+        i.url && `🔗 **Podgląd:** ${i.url}`
+    ].filter(Boolean).join('\n');
+}
+
 function useKoszyk({ showToast, formatPrice }) {
     const { ref, computed, watch } = Vue;
     const KEY = 'haluszki-koszyk';
@@ -67,9 +91,14 @@ function useKoszyk({ showToast, formatPrice }) {
     };
 
     const copyCart = () => {
-        const lines = cart.value.map(i => `🦖 **${i.ile}× ${i.dino}** · ${cartItemInfo(i)}\n💰 ${priceRange(i.min, i.sug)}/szt.`);
         const nick = cartNick.value.trim();
-        const text = `📦 **HALUSZKI SHOP — ZAMÓWIENIE**\n${nick ? `Nick: ${nick}\n` : ''}\n${lines.join('\n')}\n\n**Suma: ${cartTotal.value}**`;
+        const text = [
+            ORDER_HEADER + (nick ? `\nNick: ${nick}` : ''),
+            ORDER_LINE,
+            cart.value.map(orderBlock).join(`\n${ORDER_LINE}\n`),
+            ORDER_LINE,
+            `💰 **Suma: ${cartTotal.value}**`
+        ].join('\n');
         navigator.clipboard.writeText(text)
             .then(() => showToast('Skopiowano zamówienie na Discord!'))
             .catch(() => showToast('Błąd kopiowania. Zezwól przeglądarce na dostęp do schowka.'));

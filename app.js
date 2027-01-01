@@ -863,10 +863,13 @@ createApp({
         const koszyk = useKoszyk({ showToast: msg => showToast(msg), formatPrice });
         const addSelectedToCart = () => {
             if (!selectedDino.value) return;
+            koszyk.addToCart(currentItem());
+        };
+        const currentItem = () => {
             const p = displayPrice.value;
             const mut = {};
             mainStats.forEach(s => mut[s.key] = parseInt(selectedMutations.value[s.mutKey]) || 0);
-            koszyk.addToCart({
+            return {
                 dino: selectedDinoName.value,
                 baza: baseLevel.value,
                 lvl: calculatedLevel.value,
@@ -875,51 +878,18 @@ createApp({
                 plec: selectedSex.value,
                 wiek: selectedAge.value,
                 min: p.isCustom ? p.min : p.final,
-                sug: p.isCustom ? p.sug : p.final
-            });
+                sug: p.isCustom ? p.sug : p.final,
+                custom: p.isCustom,
+                kastratWym: isKastratRequired.value,
+                url: isFileProto() ? window.location.href : `https://leesha93.github.io/HALUSZKIshop/d/${slugOf(selectedDinoName.value)}/${buildConfigSegments().length ? '#' + buildConfigSegments().join('/') : ''}`
+            };
         };
 
         // --- Eksport zamówienia do Discorda ---
         const copyOrder = () => {
             if (!selectedDino.value) return;
 
-            const isCustom = displayPrice.value.isCustom;
-            const priceStr = isCustom 
-                ? `${formatPrice(displayPrice.value.min)} - ${formatPrice(displayPrice.value.sug)} DD (Wycena automatyczna)` 
-                : `${formatPrice(displayPrice.value.final)} DD`;
-
-            const activeMuts = mainStats.filter(s => selectedMutations.value[s.mutKey]);
-            let mutsText = '';
-            if (activeMuts.length > 0) {
-                const list = activeMuts.map(s => `• **${s.label}:** +${selectedMutations.value[s.mutKey]} pkt`).join('\n');
-                mutsText = `\n🛠️ **Konfiguracja mutacji (+${selectionMutationTotal.value} pkt):**\n${list}\n`;
-            }
-
-            let extras = '';
-            if (selectedSex.value) {
-                extras += `🧬 **Płeć:** ${selectedSex.value === 'samiec' ? 'Samiec ♂' : 'Samica ♀'}\n`;
-            }
-            if (selectedAge.value) {
-                extras += `🐣 **Postać:** ${selectedAge.value === 'dorosly' ? 'Dorosły' : 'Do wyklucia na miejscu'}\n`;
-            }
-            if (isKastratActive.value) {
-                extras += `✂️ **Kastrat:** TAK${!isKastratRequired.value ? ' (-20% w cenie)' : ' (Wymagany)'}\n`;
-            }
-
-
-            const availabilityText = isCustom ? 'Wycena indywidualna / realizacja na zamówienie' : 'Gotowy wariant z katalogu (2-12h)';
-
-            const previewUrl = isFileProto() ? window.location.href : `https://leesha93.github.io/HALUSZKIshop/d/${slugOf(selectedDinoName.value)}/${buildConfigSegments().length ? '#' + buildConfigSegments().join('/') : ''}`;
-            const text = 
-`📦 **HALUSZKI SHOP — ZAMÓWIENIE**
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🦖 **Stworzenie:** ${selectedDinoName.value}
-📊 **Poziom całkowity:** ${calculatedLevel.value} LVL (Baza: ${baseLevel.value} LVL)
-💰 **Cena:** ${priceStr}
-${extras}${mutsText}
-🚚 **Dostępność:** ${availabilityText}
-🔗 **Podgląd:** ${previewUrl}
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
+            const text = [ORDER_HEADER, ORDER_LINE, orderBlock(currentItem()), ORDER_LINE].join('\n');
 
             navigator.clipboard.writeText(text.trim()).then(() => {
                 showToast("Skopiowano zamówienie na Discord!");

@@ -1,9 +1,10 @@
-// Wspólna lista dino tribu oraz słownik gatunków. Gatunki może dodać każdy z tribu, zmienia i usuwa je admin (pilnuje tego baza).
+// Wspólna lista dino tribu, oferty sklepiku (tabela `oferty`, ta sama, którą czyta sklepik) oraz słownik gatunków. Oferty zmienia każdy z tribu. Gatunki może dodać każdy, zmienia i usuwa je admin (pilnuje tego baza).
 const COLUMNS = STAT_KEYS.flatMap(k => [k.toLowerCase(), 'mut_' + k.toLowerCase()]);
+const OFFER_TYPES = ['gryzak', 'wodny', 'zbieracz', 'latacz', 'pet']; // jak w tabeli `oferty`
 const level = d => 1 + COLUMNS.reduce((sum, c) => sum + (Number(d[c]) || 0), 0);
 const clean = s => String(s || '').trim().replace(/\s+/g, ' ').toUpperCase();
 
-function startApp(me, speciesRows, dinoRows) {
+function startApp(me, speciesRows, dinoRows, offerRows) {
     const { createApp, ref, computed } = Vue;
     document.getElementById('boot').remove();
 
@@ -12,12 +13,14 @@ function startApp(me, speciesRows, dinoRows) {
             const isAdmin = me.rola === 'admin';
             const species = ref(speciesRows);
             const dinos = ref(dinoRows);
+            const offers = ref(offerRows);
             const tab = ref('dino');
             const search = ref('');
             const busy = ref(false);
             const message = ref(null);
             const dinoForm = ref(null);
             const speciesForm = ref(null);
+            const offerForm = ref(null);
 
             let timer;
             const say = (text, bad = false) => {
@@ -40,6 +43,7 @@ function startApp(me, speciesRows, dinoRows) {
                 return data;
             };
             const reloadDinos = async () => { dinos.value = await loadAll('dino', '*'); };
+            const reloadOffers = async () => { offers.value = await loadAll('oferty', '*'); };
             const reloadSpecies = async () => { species.value = await loadSpecies(); };
 
             const byId = computed(() => new Map(species.value.map(g => [g.id, g])));
@@ -116,6 +120,38 @@ function startApp(me, speciesRows, dinoRows) {
                 });
             };
 
+            // --- oferty sklepiku
+            const shownOffers = computed(() => offers.value.filter(o => clean(`${o.dinek} ${o.typ}`).includes(clean(search.value)))
+                .sort((a, b) => a.dinek.localeCompare(b.dinek) || a.cena - b.cena));
+            const offerNames = computed(() => [...new Set(offers.value.map(o => o.dinek))].sort());
+            const openOffer = o => {
+                offerForm.value = {
+                    id: o?.id, dinek: o?.dinek ?? '', cena: o?.cena ?? null, typ: o?.typ ?? 'gryzak', dlc: o?.dlc ?? '',
+                    kastrat: !!o?.kastrat, siodlo_max: !!o?.siodlo_max, nowosc: !!o?.nowosc,
+                    ...Object.fromEntries(COLUMNS.map(c => [c, o?.[c] ?? null]))
+                };
+            };
+            const offerErrors = { 23514: 'Nazwa nie może zawierać znaków < > " / \\ & ` $, a cena musi być większa od zera.' };
+            const saveOffer = () => run(async () => {
+                const f = offerForm.value;
+                const record = {
+                    dinek: clean(f.dinek), cena: f.cena, typ: f.typ, dlc: clean(f.dlc) || null,
+                    kastrat: f.kastrat, siodlo_max: f.siodlo_max, nowosc: f.nowosc,
+                    // puste pole to brak statystyki, a nie zero; mutacja 0 to brak mutacji
+                    ...Object.fromEntries(COLUMNS.map(c => [c, Number.isFinite(f[c]) && (f[c] || !c.startsWith('mut_')) ? f[c] : null]))
+                };
+                if (!record.dinek) return say('Wpisz nazwę dino.', true);
+                const saved = await must(f.id ? db.from('oferty').update(record).eq('id', f.id).select('id') : db.from('oferty').insert(record).select('id'));
+                await reloadOffers();
+                if (!saved.length) return say('Tej oferty nie udało się zmienić. Mogła zostać w międzyczasie usunięta.', true);
+                offerForm.value = null;
+                say('Zapisano w sklepiku.');
+            }, offerErrors);
+            const removeOffer = o => {
+                if (!confirm(`Usunąć ze sklepiku ofertę ${o.dinek} za ${o.cena} DD?`)) return;
+                run(async () => { await must(db.from('oferty').delete().eq('id', o.id)); await reloadOffers(); say('Usunięto ze sklepiku.'); });
+            };
+
             // --- gatunki
             const icons = computed(() => [...new Map(species.value.filter(g => g.ikonka).sort(order).map(g => [g.ikonka, g.gatunek]))].sort((a, b) => a[1].localeCompare(b[1])));
             // Nowy wariant bierze ikonkę swojego gatunku
@@ -141,6 +177,7 @@ function startApp(me, speciesRows, dinoRows) {
             return {
                 STAT_KEYS, level, isAdmin, tab, search, busy, message, dinos, shownDinos, shownSpecies, speciesNames, variantsOf,
                 dinoForm, openDino, pickFirstVariant, saveDino, removeDino, importFile,
+                OFFER_TYPES, offers, shownOffers, offerNames, offerForm, openOffer, saveOffer, removeOffer,
                 speciesForm, openSpecies, saveSpecies, removeSpecies, icons, knownIcon
             };
         }
@@ -148,5 +185,5 @@ function startApp(me, speciesRows, dinoRows) {
 }
 
 requireMember()
-    .then(async me => startApp(me, ...await Promise.all([loadSpecies(), loadAll('dino', '*')])))
+    .then(async me => startApp(me, ...await Promise.all([loadSpecies(), loadAll('dino', '*'), loadAll('oferty', '*')])))
     .catch(showBootError);

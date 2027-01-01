@@ -32,17 +32,18 @@
         </header>
 
         <div class="flex gap-2 text-sm font-bold" role="tablist">
-            <button v-for="t in [['dino', `Dino (${dinos.length})`], ['gatunki', 'Gatunki i warianty']]" :key="t[0]" role="tab" :aria-selected="tab === t[0]" @click="tab = t[0]; search = ''"
+            <button v-for="t in [['dino', `Dino (${dinos.length})`], ['sklepik', `Sklepik (${offers.length})`], ['gatunki', 'Gatunki i warianty']]" :key="t[0]" role="tab" :aria-selected="tab === t[0]" @click="tab = t[0]; search = ''"
                 :class="['px-4 py-2 rounded-xl', tab === t[0] ? 'btn-gold' : 'btn-secondary']">{{ t[1] }}</button>
         </div>
 
         <div class="flex flex-wrap gap-2">
-            <input v-model="search" class="field flex-1 min-w-[180px]" type="search" :placeholder="tab === 'dino' ? 'Szukaj gatunku lub nazwy' : 'Szukaj gatunku'" aria-label="Szukaj">
+            <input v-model="search" class="field flex-1 min-w-[180px]" type="search" :placeholder="tab === 'dino' ? 'Szukaj gatunku lub nazwy' : tab === 'sklepik' ? 'Szukaj oferty' : 'Szukaj gatunku'" aria-label="Szukaj">
             <template v-if="tab === 'dino'">
                 <button @click="openDino()" class="btn-gold px-5 py-2 rounded-xl text-sm">Dodaj dino</button>
                 <button @click="$refs.file.click()" :disabled="busy" class="btn-secondary px-4 py-2 rounded-xl text-sm" title="Plik JSON zapisany przyciskiem eksportu w łączniku">Wczytaj z pliku łącznika</button>
                 <input ref="file" type="file" accept=".json" class="hidden" @change="importFile">
             </template>
+            <button v-else-if="tab === 'sklepik'" @click="openOffer()" class="btn-gold px-5 py-2 rounded-xl text-sm">Dodaj ofertę</button>
             <button v-else @click="openSpecies()" class="btn-gold px-5 py-2 rounded-xl text-sm">Dodaj gatunek lub wariant</button>
         </div>
 
@@ -77,6 +78,37 @@
                 </tbody>
             </table>
         </div>
+
+        <!-- OFERTY SKLEPIKU -->
+        <template v-else-if="tab === 'sklepik'">
+            <p class="text-sm text-[#a68d60]">To są oferty widoczne dla klientów. Każda zmiana od razu pokazuje się w sklepiku.</p>
+            <div class="glass rounded-2xl overflow-x-auto custom-scrollbar">
+                <table class="w-full text-sm">
+                    <thead class="text-[#a68d60] text-xs">
+                        <tr>
+                            <th class="p-3 text-left">Dino</th><th class="p-3 text-right">Cena (DD)</th><th class="p-3 text-left">Typ</th>
+                            <th v-for="k in STAT_KEYS" :key="k" class="p-3 text-right">{{ k }}</th>
+                            <th class="p-3 text-right">LVL</th><th class="p-3 text-left">Cechy</th><th class="p-3"></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#d4a358]/10">
+                        <tr v-for="o in shownOffers" :key="o.id" class="hover:bg-white/[0.03]">
+                            <td class="p-3 whitespace-nowrap font-bold text-white">{{ o.dinek }}</td>
+                            <td class="p-3 text-right num font-bold text-[#d4a358]">{{ o.cena }}</td>
+                            <td class="p-3">{{ o.typ }}</td>
+                            <td v-for="k in STAT_KEYS" :key="k" class="p-3 text-right num whitespace-nowrap">{{ o[k.toLowerCase()] ?? '–' }}<span v-if="o['mut_' + k.toLowerCase()]" class="text-fuchsia-300 text-xs"> +{{ o['mut_' + k.toLowerCase()] }}</span></td>
+                            <td class="p-3 text-right num font-bold text-amber-400">{{ o.lvl }}</td>
+                            <td class="p-3 text-xs whitespace-nowrap text-[#e8d9b5]">{{ [o.kastrat && 'kastrat', o.siodlo_max && 'siodło max', o.nowosc && 'nowość', o.dlc && 'DLC ' + o.dlc].filter(Boolean).join(', ') }}</td>
+                            <td class="p-3 whitespace-nowrap text-right">
+                                <button @click="openOffer(o)" class="underline px-2 py-1">Edytuj</button>
+                                <button @click="removeOffer(o)" :disabled="busy" class="underline px-2 py-1 text-red-400">Usuń</button>
+                            </td>
+                        </tr>
+                        <tr v-if="!shownOffers.length"><td colspan="12" class="p-8 text-center text-[#a68d60]">Nic nie pasuje do wyszukiwania.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </template>
 
         <!-- GATUNKI -->
         <div v-else class="glass rounded-2xl overflow-x-auto custom-scrollbar">
@@ -128,6 +160,40 @@
                 <div class="flex justify-end gap-2">
                     <button type="button" @click="dinoForm = null" class="btn-secondary px-5 py-2 rounded-xl text-sm">Anuluj</button>
                     <button :disabled="busy" class="btn-gold px-5 py-2 rounded-xl text-sm">Zapisz</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- FORMULARZ OFERTY -->
+        <div v-if="offerForm" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80" @keydown.esc="offerForm = null">
+            <form @submit.prevent="saveOffer" class="glass rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 flex flex-col gap-4" role="dialog" aria-modal="true">
+                <h2 class="text-lg font-black text-white">{{ offerForm.id ? 'Edytuj ofertę' : 'Dodaj ofertę' }}</h2>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <label><span class="lbl">Dino z wariantem, jak w sklepiku</span>
+                        <input v-model="offerForm.dinek" list="offer-names" class="field uppercase" maxlength="60" placeholder="np. REX-S" required>
+                        <datalist id="offer-names"><option v-for="n in offerNames" :key="n" :value="n"></option></datalist></label>
+                    <label><span class="lbl">Cena (DD)</span><input v-model.number="offerForm.cena" type="number" min="1" max="10000000" class="field num" required></label>
+                    <label><span class="lbl">Typ</span><select v-model="offerForm.typ" class="field" required><option v-for="t in OFFER_TYPES" :key="t">{{ t }}</option></select></label>
+                    <label><span class="lbl">DLC (skrót, może być puste)</span><input v-model="offerForm.dlc" class="field uppercase" maxlength="20" placeholder="np. LC"></label>
+                </div>
+                <div class="grid grid-cols-[auto_1fr_1fr] gap-x-3 gap-y-2 items-center">
+                    <span></span><span class="lbl text-center">Dzikie</span><span class="lbl text-center">Mutacje</span>
+                    <template v-for="k in STAT_KEYS" :key="k">
+                        <strong class="text-sm">{{ k }}</strong>
+                        <input v-model.number="offerForm[k.toLowerCase()]" @focus="$event.target.select()" type="number" min="0" max="999" :aria-label="k + ' dzikie'" class="stat-input num text-white">
+                        <input v-model.number="offerForm['mut_' + k.toLowerCase()]" @focus="$event.target.select()" type="number" min="0" max="255" :aria-label="k + ' mutacje'" class="stat-input mut num text-fuchsia-300">
+                    </template>
+                </div>
+                <p class="text-xs text-[#a68d60]">Statystyki, których dino nie ma (np. tlen u wodnych), zostaw puste.</p>
+                <div class="flex flex-wrap items-center gap-5 text-sm">
+                    <label class="flex items-center gap-2"><input type="checkbox" v-model="offerForm.kastrat"> Kastrat</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" v-model="offerForm.siodlo_max"> Siodło max</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" v-model="offerForm.nowosc"> Nowość</label>
+                    <span class="ml-auto text-[#a68d60]">Poziom <strong class="text-amber-400 num">{{ level(offerForm) }}</strong></span>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" @click="offerForm = null" class="btn-secondary px-5 py-2 rounded-xl text-sm">Anuluj</button>
+                    <button :disabled="busy" class="btn-gold px-5 py-2 rounded-xl text-sm">Zapisz w sklepiku</button>
                 </div>
             </form>
         </div>

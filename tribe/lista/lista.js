@@ -13,7 +13,7 @@ const shopName = g => {
 };
 
 function startApp(me, speciesRows, offerRows) {
-    const { createApp, ref, computed, watch } = Vue;
+    const { createApp, ref, reactive, computed, watch, nextTick } = Vue;
     document.getElementById('boot').remove();
 
     createApp({
@@ -54,27 +54,74 @@ function startApp(me, speciesRows, offerRows) {
             const shownSpecies = computed(() => species.value.filter(g => clean(`${g.gatunek} ${g.wariant}`).includes(clean(search.value))).sort(order));
 
             // --- oferty sklepiku
-            const shownOffers = computed(() => offers.value.filter(o => clean(`${o.dinek} ${o.typ}`).includes(clean(search.value)))
-                .sort((a, b) => a.dinek.localeCompare(b.dinek) || a.cena - b.cena));
+            const speciesByName = computed(() => new Map(species.value.map(g => [nameKey(`${g.gatunek} ${g.wariant}`), g])));
+            // Gatunek oferty (bez wariantu), po nim grupujemy. Nazwy spoza słownika tracą tylko końcówkę wariantu.
+            const speciesOf = dinek => speciesByName.value.get(nameKey(dinek))?.gatunek
+                ?? clean(dinek).replace(/(\s*-\s*(S|X|R|TEK)|\s+ABERRANT|\s*\(DLC\))$/, '');
+            const filters = reactive({ typ: '', dlc: '', kastrat: '' });
+            const grouped = ref(true);
+            const sort = reactive({ key: 'dinek', desc: false });
+            const opened = reactive(new Set());
+            const dlcNames = computed(() => [...new Set(offers.value.map(o => o.dlc).filter(Boolean))].sort());
+            const filtering = computed(() => !!(clean(search.value) || filters.typ || filters.dlc || filters.kastrat));
+            const clearFilters = () => { search.value = ''; filters.typ = filters.dlc = filters.kastrat = ''; };
+            const sortBy = key => {
+                if (sort.key === key) sort.desc = !sort.desc;
+                else Object.assign(sort, { key, desc: key !== 'dinek' && key !== 'typ' }); // liczby od największych
+            };
+            const compare = (a, b) => {
+                const x = a[sort.key], y = b[sort.key];
+                let r;
+                if (sort.key === 'dinek' || sort.key === 'typ') r = String(x).localeCompare(String(y));
+                else if (x == null || y == null) return (x == null) - (y == null) || a.cena - b.cena; // braki zawsze na końcu
+                else r = x - y;
+                return (sort.desc ? -r : r) || a.dinek.localeCompare(b.dinek) || a.cena - b.cena || a.id - b.id;
+            };
+            const shownOffers = computed(() => offers.value.filter(o => clean(`${o.dinek} ${o.typ}`).includes(clean(search.value))
+                && (!filters.typ || o.typ === filters.typ)
+                && (!filters.dlc || (filters.dlc === '-' ? !o.dlc : o.dlc === filters.dlc))
+                && (!filters.kastrat || !!o.kastrat === (filters.kastrat === 'tak'))).sort(compare));
+            const groups = computed(() => {
+                const map = new Map();
+                for (const o of shownOffers.value) {
+                    const name = speciesOf(o.dinek);
+                    if (!map.has(name)) map.set(name, []);
+                    map.get(name).push(o);
+                }
+                return [...map].sort((a, b) => a[0].localeCompare(b[0])).map(([name, list]) => {
+                    const prices = list.map(o => o.cena);
+                    const min = Math.min(...prices), max = Math.max(...prices);
+                    return { name, list, prices: min === max ? `${min}` : `${min}–${max}`, ikonka: species.value.find(g => g.gatunek === name && g.ikonka)?.ikonka };
+                });
+            });
+            // Wiersze tabeli: nagłówki grup i oferty; przy szukaniu i filtrach wszystkie grupy są rozwinięte
+            const isOpen = name => filtering.value || opened.has(name);
+            const offerRowsShown = computed(() => !grouped.value
+                ? shownOffers.value.map(o => ({ key: o.id, o }))
+                : groups.value.flatMap(group => [{ key: 'g ' + group.name, group }, ...(isOpen(group.name) ? group.list.map(o => ({ key: o.id, o })) : [])]));
+            const toggleGroup = name => { if (!opened.delete(name)) opened.add(name); };
+            const allOpen = computed(() => groups.value.every(g => opened.has(g.name)));
+            const toggleAll = () => { if (allOpen.value) opened.clear(); else groups.value.forEach(g => opened.add(g.name)); };
             const offerNames = computed(() => [...new Set(offers.value.map(o => o.dinek))].sort());
             const openOffer = o => {
                 offerForm.value = {
-                    id: o?.id, autoCena: !o?.cena, dinek: o?.dinek ?? '', cena: o?.cena ?? null, typ: o?.typ ?? '', dlc: o?.dlc ?? '',
+                    id: o?.id, mode: o?.cena ? null : 'min', // 'min' | 'sug': cena idzie za kalkulatorem, null: wpisana ręcznie
+                    dinek: o?.dinek ?? '', cena: o?.cena ?? null, typ: o?.typ ?? '', dlc: o?.dlc ?? '',
                     kastrat: !!o?.kastrat, siodlo_max: !!o?.siodlo_max, nowosc: !!o?.nowosc,
                     ...Object.fromEntries(COLUMNS.map(c => [c, o?.[c] ?? null]))
                 };
             };
-            const speciesByName = computed(() => new Map(species.value.map(g => [nameKey(`${g.gatunek} ${g.wariant}`), g])));
-            const mustNeuter = computed(() => !!offerForm.value && COLUMNS.some(c => c.startsWith('mut_') && offerForm.value[c] >= 100));
+            const overMutated = o => COLUMNS.some(c => c.startsWith('mut_') && o[c] >= 100);
+            const mustNeuter = computed(() => !!offerForm.value && overMutated(offerForm.value));
 
             // Cena minimalna z kalkulatora serwera dla tego, co jest w formularzu
             const price = ref({ status: 'off' }); // off | unknown | loading | ok | error
-            const priceQuery = computed(() => {
-                const f = offerForm.value;
-                if (!f || !clean(f.dinek) || level(f) < 2) return '';
-                const shop = speciesByName.value.get(nameKey(f.dinek))?.cena_bazowa;
-                return shop ? JSON.stringify({ shop, lvl: level(f), neutered: f.kastrat || mustNeuter.value, traits: STAT_KEYS.map(k => Number(f['mut_' + k.toLowerCase()]) || 0) }) : 'unknown';
-            });
+            const queryFor = o => {
+                if (!clean(o.dinek) || level(o) < 2) return '';
+                const shop = speciesByName.value.get(nameKey(o.dinek))?.cena_bazowa;
+                return shop ? JSON.stringify({ shop, lvl: level(o), neutered: !!o.kastrat || overMutated(o), traits: STAT_KEYS.map(k => Number(o['mut_' + k.toLowerCase()]) || 0) }) : 'unknown';
+            };
+            const priceQuery = computed(() => (offerForm.value ? queryFor(offerForm.value) : ''));
             const askPrice = async query => {
                 if (!query || query === 'unknown') return { status: query || 'off', query };
                 const { data, error } = await db.functions.invoke('cena', { body: JSON.parse(query) });
@@ -88,17 +135,40 @@ function startApp(me, speciesRows, offerRows) {
                     const result = await askPrice(query);
                     if (query !== priceQuery.value) return;
                     price.value = result;
-                    if (result.status === 'ok' && offerForm.value?.autoCena) offerForm.value.cena = Math.ceil(result.min / 100) * 100;
+                    if (result.status === 'ok' && offerForm.value?.mode) offerForm.value.cena = roundUp(result[offerForm.value.mode]);
                 }, 400);
             });
             const tooCheap = computed(() => price.value.status === 'ok' && offerForm.value?.cena < price.value.min);
             const priceText = computed(() => ({
-                off: 'Cena minimalna pojawi się po wpisaniu dino i statystyk.',
+                off: 'Wpisz nazwę i statystyki, a sprawdzę ceny w kalkulatorze serwera.',
                 unknown: 'Nie ma tego dino w zakładce Gatunki, więc nie sprawdzę ceny minimalnej.',
-                loading: 'Pytam kalkulator serwera o cenę minimalną…',
+                loading: 'Pytam kalkulator serwera o cenę…',
                 error: 'Kalkulator serwera nie odpowiada. Ceny minimalnej nie sprawdzono.',
-                ok: `${tooCheap.value ? 'Za tanio. ' : ''}Cena minimalna: ${price.value.min} DD, sugerowana: ${price.value.sug} DD.`
+                ok: tooCheap.value ? `Za tanio. Cena minimalna to ${price.value.min} DD.` : 'Ceny z kalkulatora serwera.'
             })[price.value.status]);
+
+            // Wybór i korekta ceny w karcie oferty, tak samo jak przy wycenie w łączniku (to samo zaokrąglanie)
+            const ROUND_KEY = 'haluszki_zaokraglanie';
+            const savedRound = localStorage.getItem(ROUND_KEY);
+            const priceRound = ref(['0', '100', '500'].includes(savedRound) ? Number(savedRound) : 100);
+            const roundUp = value => priceRound.value ? Math.ceil(value / priceRound.value) * priceRound.value : value;
+            const pickPrice = mode => { Object.assign(offerForm.value, { mode, cena: roundUp(price.value[mode]) }); };
+            const setPriceRound = step => {
+                priceRound.value = step;
+                localStorage.setItem(ROUND_KEY, String(step));
+                const f = offerForm.value;
+                if (price.value.status !== 'ok') return;
+                if (f.mode) f.cena = roundUp(price.value[f.mode]);
+                else if (f.cena) f.cena = roundUp(Math.max(f.cena, price.value.min));
+            };
+            const adjustPrice = amount => {
+                if (price.value.status !== 'ok') return;
+                let target = (offerForm.value.cena || price.value.min) + amount;
+                // przy obniżaniu schodzimy na niższy próg
+                if (amount < 0 && priceRound.value) target = Math.floor(target / priceRound.value) * priceRound.value;
+                // Regulamin: nie wolno schodzić poniżej ceny minimalnej
+                Object.assign(offerForm.value, { mode: null, cena: Math.max(price.value.min, target) });
+            };
 
             // Oferta z dino przysłanego z łącznika. Jeśli taka sama już jest, otwiera ją do edycji.
             const offerFromDino = (d, cena = null) => {
@@ -131,8 +201,33 @@ function startApp(me, speciesRows, offerRows) {
                 await reloadOffers();
                 if (!saved.length) return say('Tej oferty nie udało się zmienić. Mogła zostać w międzyczasie usunięta.', true);
                 offerForm.value = null;
+                opened.add(speciesOf(record.dinek));
                 say('Zapisano w sklepiku.');
             }, offerErrors);
+            // Kopia oferty jako punkt wyjścia do nowej
+            const copyOffer = o => { openOffer({ ...o, id: undefined }); say('To kopia. Popraw, co trzeba, i zapisz jako nową ofertę.'); };
+
+            // Szybka zmiana ceny wprost w tabeli, z tą samą kontrolą ceny minimalnej co w formularzu
+            const edit = ref(null); // { id, cena }
+            const editPrice = o => {
+                edit.value = { id: o.id, cena: o.cena };
+                nextTick(() => document.getElementById('price-input')?.select());
+            };
+            const savePrice = o => run(async () => {
+                const cena = edit.value?.cena;
+                if (cena === o.cena) { edit.value = null; return; }
+                if (!Number.isInteger(cena) || cena < 1 || cena > 10000000) return say('Wpisz cenę jako liczbę większą od zera.', true);
+                const checked = await askPrice(queryFor(o));
+                if (checked.status === 'ok' && cena < checked.min) return say(`Za tanio. Cena minimalna to ${checked.min} DD.`, true);
+                if (checked.status !== 'ok' && !confirm('Nie udało się sprawdzić ceny minimalnej. Zapisać cenę mimo to?')) return;
+                // Regulamin: od 100 pkt mutacji tylko kastrat
+                const record = overMutated(o) ? { cena, kastrat: true } : { cena };
+                const saved = await must(db.from('oferty').update(record).eq('id', o.id).select('id'));
+                await reloadOffers();
+                edit.value = null;
+                say(saved.length ? `Zapisano cenę ${o.dinek}: ${cena} DD.` : 'Tej oferty nie udało się zmienić. Mogła zostać w międzyczasie usunięta.', !saved.length);
+            }, offerErrors);
+
             const removeOffer = o => {
                 if (!confirm(`Usunąć ze sklepiku ofertę ${o.dinek} za ${o.cena} DD?`)) return;
                 run(async () => { await must(db.from('oferty').delete().eq('id', o.id)); await reloadOffers(); say('Usunięto ze sklepiku.'); });
@@ -170,7 +265,7 @@ function startApp(me, speciesRows, offerRows) {
 
             return {
                 STAT_KEYS, level, isAdmin, tab, search, busy, message, shownSpecies, speciesNames, variantsOf,
-                OFFER_TYPES, offers, shownOffers, offerNames, offerForm, openOffer, offerFromDino, mustNeuter, tooCheap, priceText, saveOffer, removeOffer,
+                OFFER_TYPES, offers, shownOffers, offerNames, filters, grouped, sort, sortBy, dlcNames, filtering, clearFilters, offerRowsShown, isOpen, toggleGroup, allOpen, toggleAll, edit, editPrice, savePrice, copyOffer, offerForm, openOffer, offerFromDino, mustNeuter, tooCheap, priceText, price, priceRound, pickPrice, setPriceRound, adjustPrice, saveOffer, removeOffer,
                 speciesForm, openSpecies, saveSpecies, removeSpecies, icons, knownIcon
             };
         }

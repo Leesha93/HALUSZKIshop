@@ -16,25 +16,27 @@ Interaktywny sklep i konfigurator zamówień stworzeń do gry ARK: Survival Asce
 - `index.html` – szkielet interfejsu i metatagi Open Graph / Twitter
 - `app.js` – logika Vue 3 (filtry, kalkulator, routing `/d/<slug>/`, generator zamówienia)
 - `style.css` – motyw, animacje, paski przewijania
-- `shop_list_data.js` – baza stworzeń i wariantów (`SHOP_LIST_DATA`), **generowana automatycznie**, nie edytuj ręcznie
+- `supabase_data.js` – pobieranie ofert z Supabase
+- `shop_list_data.js` – kopia zapasowa ofert (`SHOP_LIST_DATA`), **generowana przy publikacji**, nie edytuj ręcznie
 - `ark_data.js` – rejestr cen minimalnych i specyfikacji wariantów (`DINO_REGISTRY`)
 - `icon_mapping.js` – powiązania nazw stworzeń z ikonami
 - `ico/` – ikony portretowe gatunków
 - `ui/` – grafiki interfejsu (logo `raw.png`, ikony statystyk `30px-*.webp`)
 - `.github/scripts/generate_previews.js` – generuje strony podglądu `d/<slug>/` dla każdego stworzenia (uruchamiany w GitHub Actions)
 - `.github/workflows/deploy.yml` – budowa i publikacja na GitHub Pages
-- `update_shop.py` / `update_shop.bat` – aktualizacja oferty (patrz niżej)
 - `aktualizuj_sklep.bat`, `generuj_screeny.bat` – pomocnicze skrypty lokalne (poza repozytorium)
 
 ## Aktualizacja oferty
 
-Źródłem danych jest lokalny plik `shop_list.xlsx` (arkusz `SELL`, poza repozytorium).
+Oferty są w tabeli `oferty` w Supabase. Edytuje się je w panelu: **Table Editor → oferty**. Sklepik pokazuje zmiany po odświeżeniu strony.
 
-1. Edytuj `shop_list.xlsx` i zapisz go (zamknij Excela).
-2. Uruchom `update_shop.bat` (albo `python update_shop.py`). Skrypt zamienia arkusz na `shop_list_data.js`, a jeśli dane się zmieniły, robi commit i push na GitHuba.
-3. Samo wygenerowanie pliku bez wysyłania: `python update_shop.py --no-push`. Inna ścieżka do xlsx: `python update_shop.py "C:\sciezka\shop_list.xlsx"`.
+- Nowa oferta: **Insert → Insert row**. Pola `id` i `lvl` zostaw puste, wypełniają się same.
+- `typ`: `gryzak`, `wodny`, `zbieracz`, `latacz` albo `pet`.
+- Puste statystyki i mutacje po prostu zostaw puste.
 
-Po pushu GitHub Actions generuje podglądy stworzeń i publikuje stronę.
+Podglądy linków (Discord) i kopia zapasowa `shop_list_data.js` odświeżają się przy publikacji strony, raz dziennie albo ręcznie (Actions → Deploy GitHub Pages → Run workflow).
+
+Strukturę tabeli i pierwszy import zawiera `supabase/oferty.sql`.
 
 ## Uruchomienie lokalne
 

@@ -966,12 +966,17 @@ ${extras}${mutsText}
         };
 
         // --- Inicjalizacja cyklu życia ---
-        onMounted(() => {
+        onMounted(async () => {
             try {
                 syncHeaderHeight();
                 iconList.value = typeof ICON_MAPPING !== 'undefined' ? Object.values(ICON_MAPPING) : [];
 
-                // Dane sklepu pochodzą z shop_list_data.js (generowane przez update_shop.py z shop_list.xlsx)
+                // Oferty czytamy z Supabase; shop_list_data.js to kopia zapasowa z ostatniej publikacji
+                const live = typeof fetchOffers === 'function' ? await fetchOffers() : null;
+                if (live) {
+                    handleShopData(live);
+                    return;
+                }
                 if (typeof SHOP_LIST_DATA === 'undefined' || !Array.isArray(SHOP_LIST_DATA)) {
                     console.error("Brak danych SHOP_LIST_DATA z shop_list_data.js!");
                     isLoading.value = false;

@@ -4,6 +4,9 @@ on:
   push:
     branches: ["main"]
   workflow_dispatch:
+  # Raz dziennie: nowe podglądy i świeża kopia ofert z Supabase
+  schedule:
+    - cron: "17 3 * * *"
 
 # Uprawnienia do publikacji na GitHub Pages
 permissions:
@@ -27,6 +30,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Pobierz oferty z Supabase
+        run: node .github/scripts/sync_offers.js
 
       - name: Wygeneruj podglądy stworzeń
         run: node .github/scripts/generate_previews.js

@@ -128,8 +128,8 @@ function chunks(blocks: string[]) {
   return out;
 }
 
-async function notify(id: number, texts: string[]) {
-  const members: Row[] = await db(`czlonkowie?select=discord_id&aktywny=is.true${TYLKO_ADMIN ? "&rola=eq.admin" : ""}`);
+async function notify(id: number, texts: string[], adminOnly: boolean) {
+  const members: Row[] = await db(`czlonkowie?select=discord_id&aktywny=is.true${adminOnly ? "&rola=eq.admin" : ""}`);
   const discord = async (path: string, body: unknown) => {
     const res = await fetch("https://discord.com/api/v10" + path, {
       method: "POST",
@@ -167,6 +167,9 @@ Deno.serve(async (req: Request) => {
     const raw = await req.text();
     if (raw.length > 10000) return json({ error: "zamówienie jest za duże" }, 400);
     const body = JSON.parse(raw);
+    // Bot tribu („Dodaj zamówienie” i /z w discord-przycisk): przedstawia się kluczem serwisowym
+    // i nie podlega limitom na adres. Nick „PRÓBA…” od bota idzie tylko do admina.
+    const bot = req.headers.get("x-bot") === env("SUPABASE_SERVICE_ROLE_KEY");
     if (body.www) return json({ numer: 0, wyslano: true }); // pole-pułapka na boty
     const nick = typeof body.nick === "string" ? body.nick.trim() : "";
     // deno-lint-ignore no-control-regex
@@ -187,12 +190,21 @@ Deno.serve(async (req: Request) => {
     const order = items as Item[];
     const sumMin = order.reduce((s, i) => s + i.min * i.ile, 0);
     const sumMax = order.reduce((s, i) => s + i.max * i.ile, 0);
-    const ip = await sha(env("SUPABASE_SERVICE_ROLE_KEY") + (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim());
+    const fingerprint = await sha(JSON.stringify([nick.toLowerCase(), order]));
+    const source = bot && /^dc:\d+$/.test(body.zrodlo ?? "") ? body.zrodlo as string : null;
+    if (bot) {
+      // Ta sama wiadomość drugi raz albo klient już wysłał to z koszyka
+      const [same]: Row[] = await db(
+        `zamowienia?select=id&or=(${source ? `odcisk.eq.${source},` : ""}and(odcisk.eq.${fingerprint},status.eq.nowe))&limit=1`,
+      );
+      if (same) return json({ numer: same.id, wyslano: true, juz_bylo: true });
+    }
+    const ip = bot ? crypto.randomUUID() : await sha(env("SUPABASE_SERVICE_ROLE_KEY") + (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim());
     const [saved]: Row[] = await db("rpc/dodaj_zamowienie", {
       method: "POST",
       body: JSON.stringify({
         p_nick: nick, p_pozycje: order, p_suma_min: sumMin, p_suma_max: sumMax, p_ip: ip,
-        p_odcisk: await sha(JSON.stringify([nick.toLowerCase(), order])),
+        p_odcisk: source ?? fingerprint,
       }),
     });
     if (saved.blad === "za_szybko") return json({ error: "Poczekaj 2 minuty przed kolejnym zamówieniem." }, 429);
@@ -214,7 +226,7 @@ Deno.serve(async (req: Request) => {
       `📦 **Zamówienie nr ${saved.numer}**\nNick: \`${nick}\``,
       ...order.map(describe),
       `**Suma: ${range(sumMin, sumMax)}**`,
-    ]));
+    ]), TYLKO_ADMIN || (bot && /^pr[óo]ba/i.test(nick)));
     return json({ numer: saved.numer, wyslano: sent });
   } catch (e) {
     console.error(e);

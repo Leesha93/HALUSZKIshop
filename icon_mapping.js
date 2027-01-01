@@ -93,7 +93,7 @@ const ICON_MAPPING = {
     "KARKINOS": "Empty_CaveCrabHead_Icon.png",
     "KENTROSAURUS": "Empty_KentrosaurusHead_Icon.png",
     "LIOPLEURODON": "Empty_LiopleurodonHead_Icon.png",
-    "LUMIA": "Empty_Lumina_Icon.png",
+    "LUMINA": "Empty_Lumina_Icon.png",
     "LYMANTRIA": "Empty_MothHead_Icon.png",
     "LYSTROSAURUS": "Empty_LystrosaurusHead_Icon.png",
     "MAEGUANA": "Empty_Maeguana_Icon.png",

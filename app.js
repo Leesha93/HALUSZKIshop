@@ -463,7 +463,10 @@ createApp({
                         baseSpeciesPrice = entry.variants[variant];
                     } else {
                         const vClean = variant.replace(/[- ]/g, '').toUpperCase();
-                        const foundVar = Object.keys(entry.variants).find(v => {
+                        // Najpierw te same słowa w innej kolejności (np. "FIRE-S" = "S-FIRE"), dopiero potem dopasowanie częściowe
+                        const wordKey = (v) => v.toUpperCase().split(/[- ]+/).filter(Boolean).sort().join(' ');
+                        const sameWords = Object.keys(entry.variants).find(v => wordKey(v) === wordKey(variant));
+                        const foundVar = sameWords || Object.keys(entry.variants).find(v => {
                             const vKeyClean = v.toUpperCase().replace(/[- ]/g, '');
                             return vClean === vKeyClean || vClean.includes(vKeyClean) || vKeyClean.includes(vClean);
                         });
@@ -519,8 +522,8 @@ createApp({
                 minVal = parseInt(String(match.CENA || '0').replace(/\s/g, '')) || 0;
                 sugVal = Math.ceil((minVal * 1.2) / 100) * 100;
                 
-                // Jeśli kastrat zaznaczony ręcznie i wariant pierwotnie nie był kastratem
-                if (isKastratSelected.value && !match.KASTRAT) {
+                // Rabat tylko za dobrowolną kastrację (nie przy 100+ pkt mutacji ani gdy wymaga jej katalog)
+                if (isKastratSelected.value && !isKastratRequired.value) {
                     finalVal = Math.ceil((minVal * 0.8) / 100) * 100;
                 } else {
                     finalVal = minVal;
@@ -529,7 +532,8 @@ createApp({
             } else {
                 const calc = calculatedPrice.value;
                 minVal = (isKastratSelected.value && !isKastratRequired.value) ? Math.ceil((calc.min * 0.8) / 100) * 100 : calc.min;
-                sugVal = (isKastratSelected.value && !isKastratRequired.value) ? Math.ceil((calc.sug * 0.8) / 100) * 100 : calc.sug;
+                // Jak w kalkulatorze serwera: sugerowana cena kastrata = cena minimalna niekastrowanego
+                sugVal = (isKastratSelected.value && !isKastratRequired.value) ? calc.min : calc.sug;
                 finalVal = minVal;
                 isCustom = true;
             }

@@ -23,7 +23,7 @@ Interaktywny sklep i konfigurator zamówień stworzeń do gry ARK: Survival Asce
 - `icon_mapping.js` – powiązania nazw stworzeń z ikonami
 - `tribe/` – Strefa tribu, tylko dla osób z tabeli `czlonkowie` (logowanie przez Discorda, Supabase Auth)
   - `lacznik/` – odczyt zrzutów, łączenie i wycena, wspólne dla tribu (tabela `dino`, `w_laczniku`)
-  - `lista/` – edycja ofert sklepiku (tabela `oferty`) oraz gatunki, warianty i ceny bazowe (tabela `gatunki`)
+  - `lista/` – oferty sklepiku pogrupowane po gatunku, edycja z wyceną z kalkulatora sklepiku (tabela `oferty`) oraz gatunki, warianty i ceny bazowe (tabela `gatunki`)
   - `common.js`, `app.css` – części wspólne; `supabase-js.min.js` to kopia biblioteki 2.121.0
 - `supabase/functions/cena/` – funkcja Supabase, która pyta kalkulator serwera o cenę (wdrożona z `verify_jwt = false`, sama sprawdza członkostwo)
 - `ico/` – ikony portretowe gatunków

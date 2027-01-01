@@ -44,30 +44,58 @@
 
         <!-- OFERTY SKLEPIKU -->
         <template v-if="tab === 'sklepik'">
-            <p class="text-sm text-[#a68d60]">To są oferty widoczne dla klientów. Każda zmiana od razu pokazuje się w sklepiku.</p>
+            <div class="flex flex-wrap items-center gap-2 text-sm">
+                <select v-model="filters.typ" class="field !w-auto" aria-label="Filtr typu"><option value="">Każdy typ</option><option v-for="t in OFFER_TYPES" :key="t">{{ t }}</option></select>
+                <select v-model="filters.dlc" class="field !w-auto" aria-label="Filtr DLC"><option value="">Każde DLC</option><option value="-">Bez DLC</option><option v-for="d in dlcNames" :key="d" :value="d">DLC {{ d }}</option></select>
+                <select v-model="filters.kastrat" class="field !w-auto" aria-label="Filtr kastratów"><option value="">Kastraty i nie</option><option value="tak">Tylko kastraty</option><option value="nie">Bez kastratów</option></select>
+                <button v-if="filtering" @click="clearFilters" class="underline px-2 py-1 text-[#d4a358]">Wyczyść filtry</button>
+                <label class="flex items-center gap-2 ml-auto"><input type="checkbox" v-model="grouped"> Grupuj po gatunku</label>
+                <button v-if="grouped && !filtering" @click="toggleAll" class="btn-secondary px-4 py-2 rounded-xl">{{ allOpen ? 'Zwiń wszystkie' : 'Rozwiń wszystkie' }}</button>
+            </div>
+            <p class="text-sm text-[#a68d60]">Ofert: {{ shownOffers.length }} z {{ offers.length }}. Klienci widzą każdą zmianę od razu. Kliknij cenę, żeby ją zmienić, albo nagłówek kolumny, żeby posortować.</p>
             <div class="glass rounded-2xl overflow-x-auto custom-scrollbar">
                 <table class="w-full text-sm">
                     <thead class="text-[#a68d60] text-xs">
                         <tr>
-                            <th class="p-3 text-left">Dino</th><th class="p-3 text-right">Cena (DD)</th><th class="p-3 text-left">Typ</th>
-                            <th v-for="k in STAT_KEYS" :key="k" class="p-3 text-right">{{ k }}</th>
-                            <th class="p-3 text-right">LVL</th><th class="p-3 text-left">Cechy</th><th class="p-3"></th>
+                            <th v-for="h in [['dinek', 'Dino'], ['cena', 'Cena (DD)'], ['typ', 'Typ'], ...STAT_KEYS.map(k => [k.toLowerCase(), k]), ['lvl', 'LVL']]" :key="h[0]"
+                                :class="['p-3', h[0] === 'dinek' || h[0] === 'typ' ? 'text-left' : 'text-right']" :aria-sort="sort.key === h[0] ? (sort.desc ? 'descending' : 'ascending') : 'none'">
+                                <button @click="sortBy(h[0])" :class="['font-bold whitespace-nowrap', sort.key === h[0] && 'text-white']">{{ h[1] }}<span v-if="sort.key === h[0]"> {{ sort.desc ? '▼' : '▲' }}</span></button>
+                            </th>
+                            <th class="p-3 text-left">Cechy</th><th class="p-3"></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#d4a358]/10">
-                        <tr v-for="o in shownOffers" :key="o.id" class="hover:bg-white/[0.03]">
-                            <td class="p-3 whitespace-nowrap font-bold text-white">{{ o.dinek }}</td>
-                            <td class="p-3 text-right num font-bold text-[#d4a358]">{{ o.cena }}</td>
-                            <td class="p-3">{{ o.typ }}</td>
-                            <td v-for="k in STAT_KEYS" :key="k" class="p-3 text-right num whitespace-nowrap">{{ o[k.toLowerCase()] ?? '–' }}<span v-if="o['mut_' + k.toLowerCase()]" class="text-fuchsia-300 text-xs"> +{{ o['mut_' + k.toLowerCase()] }}</span></td>
-                            <td class="p-3 text-right num font-bold text-amber-400">{{ o.lvl }}</td>
-                            <td class="p-3 text-xs whitespace-nowrap text-[#e8d9b5]">{{ [o.kastrat && 'kastrat', o.siodlo_max && 'siodło max', o.nowosc && 'nowość', o.dlc && 'DLC ' + o.dlc].filter(Boolean).join(', ') }}</td>
-                            <td class="p-3 whitespace-nowrap text-right">
-                                <button @click="openOffer(o)" class="underline px-2 py-1">Edytuj</button>
-                                <button @click="removeOffer(o)" :disabled="busy" class="underline px-2 py-1 text-red-400">Usuń</button>
+                        <tr v-for="row in offerRowsShown" :key="row.key" class="hover:bg-white/[0.03]">
+                            <td v-if="row.group" colspan="12" class="p-0 bg-[#d4a358]/10">
+                                <button @click="toggleGroup(row.group.name)" :aria-expanded="isOpen(row.group.name)" class="w-full flex items-center gap-2 p-3 text-left">
+                                    <span class="w-4 text-[#d4a358]">{{ isOpen(row.group.name) ? '▾' : '▸' }}</span>
+                                    <img v-if="row.group.ikonka" :src="'../../ico/' + row.group.ikonka" alt="" loading="lazy" class="w-7 h-7 object-contain invert brightness-200">
+                                    <strong class="text-white">{{ row.group.name }}</strong>
+                                    <span class="text-[#a68d60] text-xs num">ofert: {{ row.group.list.length }} · {{ row.group.prices }} DD</span>
+                                </button>
                             </td>
+                            <template v-else>
+                                <td class="p-3 whitespace-nowrap font-bold text-white">{{ row.o.dinek }}</td>
+                                <td class="p-3 text-right num font-bold text-[#d4a358] whitespace-nowrap">
+                                    <form v-if="edit && edit.id === row.o.id" @submit.prevent="savePrice(row.o)" class="flex items-center justify-end gap-1">
+                                        <input id="price-input" v-model.number="edit.cena" @keydown.esc="edit = null" type="number" min="1" max="10000000" :aria-label="'Cena ' + row.o.dinek" class="field num !w-28 !py-1 text-right">
+                                        <button :disabled="busy" class="btn-gold px-2 py-1 rounded-lg" title="Zapisz cenę">✓</button>
+                                        <button type="button" @click="edit = null" class="btn-secondary px-2 py-1 rounded-lg" title="Anuluj">✕</button>
+                                    </form>
+                                    <button v-else @click="editPrice(row.o)" class="underline decoration-dotted underline-offset-4 font-bold" title="Zmień cenę">{{ row.o.cena }}</button>
+                                </td>
+                                <td class="p-3">{{ row.o.typ }}</td>
+                                <td v-for="k in STAT_KEYS" :key="k" class="p-3 text-right num whitespace-nowrap">{{ row.o[k.toLowerCase()] ?? '–' }}<span v-if="row.o['mut_' + k.toLowerCase()]" class="text-fuchsia-300 text-xs"> +{{ row.o['mut_' + k.toLowerCase()] }}</span></td>
+                                <td class="p-3 text-right num font-bold text-amber-400">{{ row.o.lvl }}</td>
+                                <td class="p-3 text-xs whitespace-nowrap text-[#e8d9b5]">{{ [row.o.kastrat && 'kastrat', row.o.siodlo_max && 'siodło max', row.o.nowosc && 'nowość', row.o.dlc && 'DLC ' + row.o.dlc].filter(Boolean).join(', ') }}</td>
+                                <td class="p-3 whitespace-nowrap text-right">
+                                    <button @click="openOffer(row.o)" class="underline px-2 py-1">Edytuj</button>
+                                    <button @click="copyOffer(row.o)" class="underline px-2 py-1 text-[#d4a358]">Powiel</button>
+                                    <button @click="removeOffer(row.o)" :disabled="busy" class="underline px-2 py-1 text-red-400">Usuń</button>
+                                </td>
+                            </template>
                         </tr>
-                        <tr v-if="!shownOffers.length"><td colspan="12" class="p-8 text-center text-[#a68d60]">Nic nie pasuje do wyszukiwania.</td></tr>
+                        <tr v-if="!shownOffers.length"><td colspan="12" class="p-8 text-center text-[#a68d60]">Nic nie pasuje do wyszukiwania i filtrów.</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -102,7 +130,6 @@
                     <label><span class="lbl">Dino z wariantem, jak w sklepiku</span>
                         <input v-model="offerForm.dinek" list="offer-names" class="field uppercase" maxlength="60" placeholder="np. REX-S" required>
                         <datalist id="offer-names"><option v-for="n in offerNames" :key="n" :value="n"></option></datalist></label>
-                    <label><span class="lbl">Cena (DD)</span><input v-model.number="offerForm.cena" @input="offerForm.autoCena = false" type="number" min="1" max="10000000" class="field num" required></label>
                     <label><span class="lbl">Typ</span><select v-model="offerForm.typ" class="field" required><option value="" disabled>Wybierz typ</option><option v-for="t in OFFER_TYPES" :key="t">{{ t }}</option></select></label>
                     <label><span class="lbl">DLC (skrót, może być puste)</span><input v-model="offerForm.dlc" class="field uppercase" maxlength="20" placeholder="np. LC"></label>
                 </div>
@@ -115,7 +142,31 @@
                     </template>
                 </div>
                 <p class="text-xs text-[#a68d60]">Statystyki, których dino nie ma (np. tlen u wodnych), zostaw puste.</p>
-                <p role="status" :class="['text-sm font-bold', tooCheap ? 'text-red-300' : 'text-[#e8d9b5]']">{{ priceText }}</p>
+                <!-- CENA: kalkulator serwera -->
+                <fieldset class="rounded-xl border border-[#d4a358]/25 p-4 flex flex-col gap-3">
+                    <legend class="lbl px-1">Cena</legend>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button v-for="p in [['min', 'Minimalna'], ['sug', 'Sugerowana (+20%)']]" :key="p[0]" type="button" @click="pickPrice(p[0])" :disabled="price.status !== 'ok'" :aria-pressed="offerForm.mode === p[0]"
+                            :class="['px-3 py-2 rounded-xl border text-left disabled:opacity-50', offerForm.mode === p[0] ? 'bg-[#d4a358]/15 border-[#d4a358]' : 'border-[#d4a358]/20']">
+                            <span class="block text-[11px] font-bold uppercase text-[#a68d60]">{{ p[1] }}</span>
+                            <span class="block text-lg font-black text-white num">{{ price.status === 'ok' ? price[p[0]] + ' DD' : '–' }}</span>
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <label><span class="lbl">Cena w sklepiku (DD)</span><input v-model.number="offerForm.cena" @input="offerForm.mode = null" type="number" min="1" max="10000000" class="field num !w-40" required></label>
+                        <div>
+                            <span class="lbl">Zaokrąglij w górę</span>
+                            <div class="inline-flex rounded-lg border border-[#d4a358]/20 overflow-hidden">
+                                <button v-for="r in [[0, 'Bez'], [100, 'do 100'], [500, 'do 500']]" :key="r[0]" type="button" @click="setPriceRound(r[0])" :aria-pressed="priceRound === r[0]"
+                                    :class="['num px-3 py-2 text-xs font-bold', priceRound === r[0] ? 'bg-[#d4a358] text-[#14100c]' : 'text-white/60']">{{ r[1] }}</button>
+                            </div>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button v-for="a in [[-1000, '−1k'], [-100, '−100'], [100, '+100'], [1000, '+1k']]" :key="a[0]" type="button" @click="adjustPrice(a[0])" :disabled="price.status !== 'ok'" class="btn-secondary num px-3 py-2 rounded-lg text-xs font-bold disabled:opacity-50">{{ a[1] }}</button>
+                        </div>
+                    </div>
+                    <p role="status" :class="['text-sm font-bold', tooCheap ? 'text-red-300' : 'text-[#e8d9b5]']">{{ priceText }}<span v-if="price.status === 'ok' && !tooCheap && offerForm.cena > price.min"> Wybrana cena: {{ offerForm.cena - price.min }} DD nad minimum.</span></p>
+                </fieldset>
                 <div class="flex flex-wrap items-center gap-5 text-sm">
                     <label class="flex items-center gap-2"><input type="checkbox" :checked="offerForm.kastrat || mustNeuter" :disabled="mustNeuter" @change="offerForm.kastrat = $event.target.checked"> Kastrat<span v-if="mustNeuter" class="text-[#a68d60]">(obowiązkowy od 100 pkt mutacji)</span></label>
                     <label class="flex items-center gap-2"><input type="checkbox" v-model="offerForm.siodlo_max"> Siodło max</label>

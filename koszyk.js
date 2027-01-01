@@ -1,4 +1,4 @@
-// Koszyk: panel z prawej, zapis w przeglądarce i wysyłka zamówienia do funkcji `zamowienie`.
+// Koszyk i „Moje zamówienia”: panele z prawej, zapis w przeglądarce i wysyłka zamówienia do funkcji `zamowienie`.
 // Ceny gotowych wariantów serwer i tak liczy od nowa z tabeli ofert.
 // Wygląd zamówienia na Discordzie: ten sam dla „Kopiuj zamówienie” przy dino i w koszyku.
 const ORDER_HEADER = '📦 **HALUSZKI SHOP — ZAMÓWIENIE**';
@@ -49,7 +49,9 @@ function useKoszyk({ showToast, formatPrice }) {
     watch(cart, v => {
         try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* tryb prywatny */ }
     }, { deep: true });
-    window.addEventListener('keydown', e => { if (e.key === 'Escape') cartOpen.value = false; });
+    const mine = useMojeZamowienia({ showToast });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape') cartOpen.value = mine.mineOpen.value = false; });
+    const showStatus = () => { cartOpen.value = false; mine.openMine(); };
 
     const cartCount = computed(() => cart.value.reduce((s, i) => s + i.ile, 0));
     const priceRange = (min, sug) => min === sug ? `${formatPrice(min)} DD` : `${formatPrice(min)} - ${formatPrice(sug)} DD`;
@@ -120,6 +122,7 @@ function useKoszyk({ showToast, formatPrice }) {
                 body: JSON.stringify({
                     nick,
                     www: cartTrap.value,
+                    kod: mine.orderCode(),
                     pozycje: cart.value.map(i => ({
                         dino: i.dino, baza: i.baza, mut: i.mut, kastrat: i.kastrat, plec: i.plec, wiek: i.wiek,
                         ile: i.ile, widzial: { min: i.min, sug: i.sug }
@@ -143,6 +146,108 @@ function useKoszyk({ showToast, formatPrice }) {
 
     return {
         cart, cartOpen, cartNick, cartTrap, cartSending, cartError, cartDone, cartCount, cartTotal,
-        priceRange, cartItemInfo, addToCart, changeQty, removeFromCart, copyCart, sendOrder
+        priceRange, cartItemInfo, addToCart, changeQty, removeFromCart, copyCart, sendOrder,
+        ...mine, showStatus
+    };
+}
+
+// „Moje zamówienia”: dostęp daje tylko losowy kod zapisany w przeglądarce (nick niczego nie otwiera).
+// Kody: pierwszy idzie z nowymi zamówieniami, pozostałe tylko do podglądu (po wklejeniu kodu z innego urządzenia).
+function useMojeZamowienia({ showToast }) {
+    const { ref, computed } = Vue;
+    const KEY = 'haluszki-kody';
+    const STATUSY = {
+        wyslane: { nazwa: 'Wysłane', klasa: 'border-sky-300 text-sky-300', krok: 1 },
+        przygotowane: { nazwa: 'Przygotowane', klasa: 'border-amber-400 text-amber-400', krok: 2 },
+        zrealizowane: { nazwa: 'Zrealizowane', klasa: 'border-emerald-400 text-emerald-400', krok: 0 },
+        anulowane: { nazwa: 'Anulowane', klasa: 'border-rose-400 text-rose-400', krok: 0 }
+    };
+    const isCode = c => typeof c === 'string' && /^[0-9a-f]{32}$/.test(c);
+    const load = () => {
+        try {
+            const saved = JSON.parse(localStorage.getItem(KEY));
+            return Array.isArray(saved) ? saved.filter(isCode).slice(0, 5) : [];
+        } catch (e) {
+            return [];
+        }
+    };
+    const codes = ref(load());
+    const save = list => {
+        codes.value = list.slice(0, 5);
+        try { localStorage.setItem(KEY, JSON.stringify(codes.value)); } catch (e) { /* tryb prywatny */ }
+    };
+    const mineOpen = ref(false);
+    const mineOrders = ref([]);
+    const mineLoading = ref(false);
+    const mineError = ref('');
+    const codeShown = ref(false);
+    const codeInput = ref('');
+    const codeError = ref('');
+    const myCode = computed(() => codes.value[0] || '');
+
+    const orderCode = () => {
+        // Druga karta mogła już utworzyć kod
+        const stored = load();
+        if (stored.length) codes.value = stored;
+        if (!codes.value.length) {
+            save([Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')]);
+        }
+        return codes.value[0];
+    };
+
+    let request = 0;
+    const loadMine = async () => {
+        const mineRequest = ++request;
+        mineError.value = '';
+        if (!codes.value.length) {
+            mineOrders.value = [];
+            mineLoading.value = false;
+            return;
+        }
+        mineLoading.value = true;
+        try {
+            const res = await fetch(`${SUPABASE_URL}/functions/v1/moje-zamowienia`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ kody: codes.value }),
+                signal: AbortSignal.timeout(15000)
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error);
+            if (mineRequest === request) mineOrders.value = data.zamowienia;
+        } catch (e) {
+            if (mineRequest === request) mineError.value = 'Nie udało się pobrać zamówień. Spróbuj za chwilę.';
+        }
+        if (mineRequest === request) mineLoading.value = false;
+    };
+    const openMine = () => {
+        const stored = load();
+        if (stored.length) codes.value = stored;
+        codeShown.value = false;
+        codeError.value = '';
+        mineOpen.value = true;
+        loadMine();
+    };
+    const copyCode = () => {
+        navigator.clipboard.writeText(myCode.value)
+            .then(() => showToast('Skopiowano kod'))
+            .catch(() => { codeShown.value = true; showToast('Zaznacz kod i skopiuj ręcznie'); });
+    };
+    const useCode = () => {
+        const code = codeInput.value.replace(/\s+/g, '').toLowerCase();
+        if (!isCode(code)) {
+            codeError.value = 'To nie wygląda na kod. Skopiuj go w całości.';
+            return;
+        }
+        codeError.value = '';
+        codeInput.value = '';
+        save([code, ...codes.value.filter(c => c !== code)]);
+        loadMine();
+    };
+    const orderDate = iso => new Date(iso).toLocaleString('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+
+    return {
+        STATUSY, mineOpen, mineOrders, mineLoading, mineError, myCode, codeShown, codeInput, codeError,
+        orderCode, openMine, loadMine, copyCode, useCode, orderDate
     };
 }

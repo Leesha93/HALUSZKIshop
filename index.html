@@ -75,6 +75,11 @@
                     </div>
                 </div>
 
+                <button @click="cartOpen = true" type="button"
+                        class="shrink-0 h-11 px-4 rounded-xl border border-[#d4a358] bg-[#d4a358]/15 hover:bg-[#d4a358]/30 text-[#d4a358] text-sm font-black transition-all">
+                    Koszyk ({{ cartCount }})
+                </button>
+
                 <!-- Currency & Info Badges -->
                 <div class="hidden sm:flex items-center gap-3 shrink-0">
                     <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#1c1611] border border-[#d4a358]/20 text-xs font-bold text-[#b89f7a]" title="Waluta serwera: dodolce (DD)">
@@ -627,9 +632,13 @@
                                     <span>{{ !displayPrice.isCustom ? 'Gotowy wariant (odbiór 2-12h)' : 'Wariant custom' }}</span>
                                 </div>
 
-                                <button @click="copyOrder" 
+                                <button @click="addSelectedToCart" 
                                         class="btn-cta-gold w-full py-4 px-6 rounded-2xl flex items-center justify-center gap-2.5 text-sm sm:text-base font-black tracking-wider">
-                                    <i data-lucide="copy" class="w-5 h-5"></i>
+                                    Dodaj do koszyka
+                                </button>
+                                <button @click="copyOrder" 
+                                        class="w-full py-3 px-4 rounded-xl border border-[#d4a358]/40 hover:border-[#d4a358] text-[#d4a358] text-xs sm:text-sm font-bold uppercase flex items-center justify-center gap-2 transition-all">
+                                    <i data-lucide="copy" class="w-4 h-4"></i>
                                     Kopiuj zamówienie na Discord
                                 </button>
                                 <button @click="resetConfig" 
@@ -659,11 +668,75 @@
                     {{ formatPrice(displayPrice.min) }} - {{ formatPrice(displayPrice.sug) }} <span class="text-xs text-[#b89f7a]">DD</span>
                 </div>
             </div>
-            <button @click="copyOrder" 
-                    class="btn-cta-gold py-3 px-6 rounded-xl text-sm font-black flex items-center gap-2 shrink-0">
-                <i data-lucide="copy" class="w-4 h-4"></i>
-                Kopiuj
+            <button @click="addSelectedToCart" 
+                    class="btn-cta-gold py-3 px-5 rounded-xl text-sm font-black shrink-0">
+                Do koszyka
             </button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- KOSZYK (panel z prawej)                    -->
+        <!-- ========================================== -->
+        <div v-if="cartOpen" class="fixed inset-0 z-[60] bg-black/60" @click.self="cartOpen = false">
+            <aside class="absolute inset-y-0 right-0 w-full sm:w-[420px] flex flex-col bg-[#17110d] sm:border-l sm:border-[#d4a358]"
+                   role="dialog" aria-modal="true" aria-label="Koszyk">
+                <div class="flex items-center justify-between px-5 py-3.5 border-b border-[#d4a358]/25">
+                    <h2 class="text-xl font-black text-white">Koszyk <span class="text-[#d4a358]">({{ cartCount }})</span></h2>
+                    <button @click="cartOpen = false" type="button" aria-label="Zamknij koszyk"
+                            class="w-11 h-11 rounded-xl border border-[#d4a358]/25 text-white text-2xl leading-none">&times;</button>
+                </div>
+
+                <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3">
+                    <div v-if="cartDone" class="p-4 rounded-2xl border text-sm font-bold"
+                         :class="cartDone.wyslano ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-amber-500/10 border-amber-500/30 text-amber-300'">
+                        <template v-if="cartDone.wyslano">Zamówienie nr {{ cartDone.numer }} wysłane. Odezwiemy się na Discordzie.</template>
+                        <template v-else>Zamówienie nr {{ cartDone.numer }} zapisane, ale bot nie dostarczył wiadomości. Skopiuj je i wyślij na Discordzie.</template>
+                    </div>
+                    <p v-else-if="!cart.length" class="text-center text-sm text-[#b89f7a] py-10">Koszyk jest pusty.</p>
+
+                    <div v-for="item in cart" :key="item.id" class="p-3.5 rounded-2xl bg-[#221a13] border border-[#d4a358]/25 space-y-2.5">
+                        <div class="flex items-center gap-3">
+                            <img v-if="getDinoImg(item.dino)" :src="'ico/' + getDinoImg(item.dino)" alt="" class="w-12 h-12 object-contain invert brightness-200 opacity-80">
+                            <div class="flex-1 min-w-0">
+                                <div class="font-black text-white break-words">{{ item.dino }}</div>
+                                <div class="text-xs text-[#b89f7a]">{{ cartItemInfo(item) }}</div>
+                            </div>
+                            <button @click="removeFromCart(item)" type="button" :aria-label="'Usuń: ' + item.dino"
+                                    class="w-11 h-11 shrink-0 text-[#b89f7a] hover:text-rose-400 text-xs font-bold">Usuń</button>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center rounded-xl border border-[#d4a358]/25">
+                                <button @click="changeQty(item, -1)" type="button" :aria-label="'Mniej: ' + item.dino" class="w-11 h-11 text-[#d4a358] text-xl font-black">&minus;</button>
+                                <span class="min-w-[24px] text-center font-black text-white tabular-nums">{{ item.ile }}</span>
+                                <button @click="changeQty(item, 1)" type="button" :aria-label="'Więcej: ' + item.dino" class="w-11 h-11 text-[#d4a358] text-xl font-black">+</button>
+                            </div>
+                            <div class="text-right">
+                                <div class="font-black text-[#d4a358] tabular-nums">{{ priceRange(item.min * item.ile, item.sug * item.ile) }}</div>
+                                <div class="text-xs text-[#b89f7a] tabular-nums">{{ priceRange(item.min, item.sug) }} za sztukę</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <form v-if="cart.length" @submit.prevent="sendOrder" class="px-5 pt-4 pb-5 space-y-3 border-t border-[#d4a358]/25 bg-[#1a140f]">
+                    <div class="flex justify-between items-baseline gap-3">
+                        <span class="text-xs font-black uppercase tracking-wider text-[#b89f7a]">Suma</span>
+                        <span class="text-2xl font-black text-[#d4a358] tabular-nums text-right">{{ cartTotal }}</span>
+                    </div>
+                    <label class="block text-xs font-black text-[#b89f7a]">Twój nick na Discordzie
+                        <input v-model="cartNick" type="text" maxlength="32" autocomplete="off"
+                               class="mt-1.5 w-full h-11 px-3.5 rounded-xl bg-[#110e0a] border border-[#d4a358]/25 text-white text-sm focus:outline-none focus:border-[#d4a358]">
+                    </label>
+                    <input v-model="cartTrap" type="text" name="www" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] w-px h-px">
+                    <p v-if="cartError" role="alert" class="text-sm font-bold text-rose-400">{{ cartError }}</p>
+                    <button type="submit" :disabled="cartSending" class="btn-cta-gold w-full py-3.5 rounded-2xl text-base font-black">
+                        {{ cartSending ? 'Wysyłam…' : 'Zamów' }}
+                    </button>
+                    <button @click="copyCart" type="button" class="w-full py-3 rounded-xl bg-white/5 hover:bg-white/10 text-[#b89f7a] text-sm font-bold">
+                        Kopiuj zamówienie na Discord
+                    </button>
+                </form>
+            </aside>
         </div>
 
         <!-- ========================================== -->
@@ -684,6 +757,7 @@
     <script src="ark_data.js"></script>
     <script src="shop_list_data.js"></script>
     <script src="supabase_data.js"></script>
-    <script src="app.js?v=5"></script>
+    <script src="koszyk.js?v=1"></script>
+    <script src="app.js?v=6"></script>
 </body>
 </html>

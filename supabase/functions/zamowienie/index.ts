@@ -1,0 +1,213 @@
+// Zamówienie z koszyka sklepiku. Publiczne (verify_jwt = false), więc samo pilnuje danych i limitów.
+// Ceny gotowych wariantów bierze z tabeli `oferty`, a tribowi dopisuje minimalną z kalkulatora serwera.
+// Próba: privy dostaje tylko admin. Po potwierdzeniu ustawić TYLKO_ADMIN na false.
+const TYLKO_ADMIN = true;
+const STATS = ["HP", "STAM", "WH", "DMG", "OX", "FOOD"];
+const STAT_PL: Record<string, string> = { HP: "zdrowie", STAM: "stamina", WH: "waga", DMG: "obrażenia", OX: "tlen", FOOD: "jedzenie" };
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+const env = (k: string) => Deno.env.get(k)!.trim();
+
+// deno-lint-ignore no-explicit-any
+type Row = Record<string, any>;
+const db = async (path: string, init: RequestInit = {}) => {
+  const key = env("SUPABASE_SERVICE_ROLE_KEY");
+  const res = await fetch(`${env("SUPABASE_URL")}/rest/v1/${path}`, {
+    ...init,
+    headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error(`baza ${res.status}: ${await res.text()}`);
+  return res.status === 204 ? null : res.json();
+};
+const sha = async (text: string) =>
+  [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))]
+    .map((b) => b.toString(16).padStart(2, "0")).join("");
+const fmt = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+const range = (a: number, b: number) => (a === b ? `${fmt(a)} DD` : `${fmt(a)}–${fmt(b)} DD`);
+const int = (v: unknown, min: number, max: number) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+
+// Ten sam sposób dobierania ceny bazowej gatunku co w sklepiku (app.js, pricingInfo)
+function speciesPrice(name: string, species: Row[]) {
+  const names = [...new Set(species.map((s) => s.gatunek.toUpperCase()))].sort((a, b) => b.length - a.length);
+  const found = names.find((n) => name.startsWith(n));
+  if (!found) return null;
+  const variant = name.slice(found.length).replace(/^[- ]+/, "").trim();
+  const rows = species.filter((s) => s.gatunek.toUpperCase() === found && s.cena_bazowa);
+  const words = (v: string) => v.toUpperCase().split(/[- ]+/).filter(Boolean).sort().join(" ");
+  const flat = (v: string) => v.toUpperCase().replace(/[- ]/g, "");
+  const base = rows.find((r) => !r.wariant);
+  const hit = variant
+    ? rows.find((r) => r.wariant && words(r.wariant) === words(variant)) ??
+      rows.find((r) => r.wariant && (flat(variant).includes(flat(r.wariant)) || flat(r.wariant).includes(flat(variant))))
+    : base;
+  return (hit ?? base ?? rows.find((r) => /DLC/i.test(r.wariant)))?.cena_bazowa ?? null;
+}
+
+async function calculator(shop: number, lvl: number, neutered: boolean, traits: number[]) {
+  try {
+    const dane: Record<string, unknown> = { dino_price_shop: shop, dino_lvl: lvl };
+    if (neutered) dane.dino_neutered = "1";
+    traits.forEach((t, i) => { dane[`dino_traits_${i + 1}`] = t; });
+    const res = await fetch("https://mroczne-zakamarki.pl/", {
+      method: "POST",
+      body: new URLSearchParams({ arksa_calc: JSON.stringify(dane) }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const cena = JSON.parse(await res.json());
+    const min = parseInt(cena.dino_price_min), sug = parseInt(cena.dino_price_sugested);
+    return res.ok && min > 0 && sug > 0 ? { min, sug } : null;
+  } catch (e) {
+    console.error("kalkulator", e);
+    return null;
+  }
+}
+
+// Sprawdza pozycję z przeglądarki i wylicza ją na nowo. Zwraca null, gdy coś się nie zgadza.
+function readItem(p: Row, offers: Row[]) {
+  if (!p || typeof p.dino !== "string" || !int(p.ile, 1, 10) || !int(p.baza, 0, 5000)) return null;
+  const variants = offers.filter((o) => o.dinek.trim().toUpperCase() === p.dino);
+  if (!variants.length) return null;
+  const mutOf = (o: Row, s: string) => o[`mut_${s.toLowerCase()}`] ?? 0;
+  const mutSum = (o: Row) => STATS.reduce((sum, s) => sum + mutOf(o, s), 0);
+  if (!variants.some((o) => o.lvl - mutSum(o) === p.baza)) return null;
+  const mut: Record<string, number> = {};
+  for (const s of STATS) {
+    const v = p.mut?.[s] ?? 0;
+    if (v !== 0 && !variants.some((o) => mutOf(o, s) === v)) return null;
+    mut[s] = v;
+  }
+  const match = variants.find((o) => o.lvl - mutSum(o) === p.baza && STATS.every((s) => mutOf(o, s) === mut[s]));
+  const forced = Boolean(match?.kastrat) || STATS.some((s) => mut[s] >= 100);
+  const voluntary = p.kastrat === true && !forced;
+  let min: number, max: number;
+  if (match) {
+    min = max = voluntary ? Math.ceil((match.cena * 0.8) / 100) * 100 : match.cena;
+  } else {
+    // Spoza listy nie ma ceny z oferty: zostają widełki, które klient widział
+    if (!int(p.widzial?.min, 1, 1e7) || !int(p.widzial?.sug, p.widzial.min, 1e7)) return null;
+    min = p.widzial.min;
+    max = p.widzial.sug;
+  }
+  return {
+    dino: p.dino as string, ile: p.ile as number, baza: p.baza as number, mut,
+    lvl: p.baza + STATS.reduce((sum, s) => sum + mut[s], 0),
+    kastrat: forced || voluntary, wymuszony: forced, z_oferty: Boolean(match), min, max,
+    plec: ["samiec", "samica"].includes(p.plec) ? p.plec as string : null,
+    wiek: ["dorosly", "wyklucie"].includes(p.wiek) ? p.wiek as string : null,
+    minimalna: null as number | null,
+  };
+}
+type Item = NonNullable<ReturnType<typeof readItem>>;
+
+function describe(i: Item) {
+  const details = [
+    `${i.lvl} LVL`,
+    STATS.filter((s) => i.mut[s]).map((s) => `${STAT_PL[s]} +${i.mut[s]}`).join(", ") || "bez mutacji",
+    i.plec && (i.plec === "samiec" ? "samiec" : "samica"),
+    i.wiek && (i.wiek === "dorosly" ? "dorosły" : "do wyklucia"),
+    i.kastrat && (i.wymuszony ? "kastrat (wymagany)" : "kastrat"),
+  ].filter(Boolean).join(" · ");
+  const price = i.z_oferty ? `cena z oferty ${range(i.min, i.max)}/szt.` : `spoza listy ${range(i.min, i.max)}/szt.`;
+  const floor = i.minimalna === null
+    ? "minimalna do sprawdzenia"
+    : `minimalna z kalkulatora ${fmt(i.minimalna)} DD` + (i.min < i.minimalna ? " ⚠️ PONIŻEJ MINIMUM" : "");
+  return `**${i.ile}× ${i.dino}** · ${details}\n${price} · ${floor}`;
+}
+
+// Discord przyjmuje do 2000 znaków na wiadomość; przycisk idzie pod ostatnią
+function chunks(blocks: string[]) {
+  const out = [""];
+  for (const b of blocks) {
+    if (out[out.length - 1].length + b.length > 1800) out.push("");
+    out[out.length - 1] += (out[out.length - 1] ? "\n\n" : "") + b;
+  }
+  return out;
+}
+
+async function notify(id: number, texts: string[]) {
+  const members: Row[] = await db(`czlonkowie?select=discord_id&aktywny=is.true${TYLKO_ADMIN ? "&rola=eq.admin" : ""}`);
+  const discord = async (path: string, body: unknown) => {
+    const res = await fetch("https://discord.com/api/v10" + path, {
+      method: "POST",
+      headers: { Authorization: `Bot ${env("DISCORD_BOT_TOKEN")}`, "Content-Type": "application/json", "User-Agent": "DiscordBot (https://discord.com, 1.0)" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) throw new Error(`Discord ${res.status}: ${await res.text()}`);
+    return res.json();
+  };
+  const results = await Promise.allSettled(members.map(async (m) => {
+    const dm = await discord("/users/@me/channels", { recipient_id: m.discord_id });
+    for (const [n, content] of texts.entries()) {
+      await discord(`/channels/${dm.id}/messages`, {
+        content,
+        allowed_mentions: { parse: [] },
+        components: n === texts.length - 1
+          ? [{ type: 1, components: [{ type: 2, style: 3, label: "Zrealizowane", custom_id: `zrealizowane:${id}` }] }]
+          : [],
+      });
+    }
+  }));
+  results.forEach((r) => r.status === "rejected" && console.error(r.reason));
+  return results.some((r) => r.status === "fulfilled");
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  if (req.method !== "POST") return json({ error: "zła metoda" }, 405);
+  try {
+    const raw = await req.text();
+    if (raw.length > 10000) return json({ error: "zamówienie jest za duże" }, 400);
+    const body = JSON.parse(raw);
+    if (body.www) return json({ numer: 0, wyslano: true }); // pole-pułapka na boty
+    const nick = typeof body.nick === "string" ? body.nick.trim() : "";
+    // deno-lint-ignore no-control-regex
+    if (nick.length < 2 || nick.length > 32 || /[\x00-\x1f`@<>]|:\/\/|discord\.gg/i.test(nick)) {
+      return json({ error: "Wpisz nick z Discorda (2–32 znaki, bez linków i oznaczeń)." }, 400);
+    }
+    const list = Array.isArray(body.pozycje) ? body.pozycje : [];
+    const [offers, species]: Row[][] = await Promise.all([
+      db("oferty?select=*"),
+      db("gatunki?select=gatunek,wariant,cena_bazowa"),
+    ]);
+    const items = list.slice(0, 10).map((p: Row) => readItem(p, offers));
+    if (!list.length || list.length > 10 || items.some((i) => !i) || items.reduce((s, i) => s + i!.ile, 0) > 10) {
+      return json({ error: "Koszyk jest nieaktualny albo ma więcej niż 10 sztuk. Odśwież stronę i spróbuj ponownie." }, 400);
+    }
+    const order = items as Item[];
+    const sumMin = order.reduce((s, i) => s + i.min * i.ile, 0);
+    const sumMax = order.reduce((s, i) => s + i.max * i.ile, 0);
+    const ip = await sha(env("SUPABASE_SERVICE_ROLE_KEY") + (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim());
+    const [saved]: Row[] = await db("rpc/dodaj_zamowienie", {
+      method: "POST",
+      body: JSON.stringify({
+        p_nick: nick, p_pozycje: order, p_suma_min: sumMin, p_suma_max: sumMax, p_ip: ip,
+        p_odcisk: await sha(JSON.stringify([nick.toLowerCase(), order])),
+      }),
+    });
+    if (saved.blad === "za_szybko") return json({ error: "Poczekaj 2 minuty przed kolejnym zamówieniem." }, 429);
+    if (saved.blad) return json({ error: "Limit zamówień na dziś. Skopiuj zamówienie i wyślij je na Discordzie." }, 429);
+    if (saved.powtorka) return json({ numer: saved.numer, wyslano: true });
+
+    await Promise.all(order.map(async (i) => {
+      const shop = speciesPrice(i.dino, species);
+      const traits = STATS.map((s) => i.mut[s]).filter(Boolean);
+      i.minimalna = shop ? (await calculator(shop, i.lvl, i.kastrat, traits))?.min ?? null : null;
+    }));
+    await db(`zamowienia?id=eq.${saved.numer}`, { method: "PATCH", body: JSON.stringify({ pozycje: order }) });
+
+    const sent = await notify(saved.numer, chunks([
+      `📦 **Zamówienie nr ${saved.numer}**\nNick: \`${nick}\``,
+      ...order.map(describe),
+      `**Suma: ${range(sumMin, sumMax)}**`,
+    ]));
+    return json({ numer: saved.numer, wyslano: sent });
+  } catch (e) {
+    console.error(e);
+    return json({ error: "Nie udało się wysłać zamówienia. Skopiuj je i wyślij na Discordzie." }, 500);
+  }
+});

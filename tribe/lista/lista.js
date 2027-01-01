@@ -1,6 +1,9 @@
 // Oferty sklepiku (tabela `oferty`, ta sama, którą czyta sklepik) oraz słownik gatunków. Oferty zmienia każdy z tribu. Gatunki może dodać każdy, zmienia i usuwa je admin (pilnuje tego baza).
 const COLUMNS = STAT_KEYS.flatMap(k => [k.toLowerCase(), 'mut_' + k.toLowerCase()]);
 const OFFER_TYPES = ['gryzak', 'wodny', 'zbieracz', 'latacz', 'pet']; // jak w tabeli `oferty`
+// Skróty DLC jak w sklepiku (translateDLC w app.js)
+const DLC_NAMES = { LC: 'Lost Colony', FT: 'Fantastic Tames', ToF: 'Tides of Fortune', AST: 'Astraeos', DT: 'Dragontopia' };
+const DT_SPECIES = ['GARGANTAR', 'LUMINA', 'UMBRA'];
 const level = d => 1 + COLUMNS.reduce((sum, c) => sum + (Number(d[c]) || 0), 0);
 const clean = s => String(s || '').trim().replace(/\s+/g, ' ').toUpperCase();
 
@@ -180,13 +183,13 @@ function startApp(me, speciesRows, offerRows) {
                 search.value = '';
                 if (same) { openOffer(same); return say('Takie dino już jest w sklepiku. Otwieram tę ofertę.'); }
                 const related = sameDino[0] || offers.value.find(o => speciesByName.value.get(nameKey(o.dinek))?.gatunek === d.g.gatunek);
-                openOffer({ ...values, dinek: sameDino[0]?.dinek || shopName(d.g), typ: related?.typ, dlc: related?.dlc, kastrat: d.kastrat, siodlo_max: d.siodlo_max, cena });
+                openOffer({ ...values, dinek: sameDino[0]?.dinek || shopName(d.g), typ: related?.typ, dlc: related ? related.dlc : DT_SPECIES.includes(d.g.gatunek) ? 'DT' : '', kastrat: d.kastrat, siodlo_max: d.siodlo_max, cena });
             };
             const offerErrors = { 23514: 'Nazwa nie może zawierać znaków < > " / \\ & ` $, a cena musi być większa od zera.' };
             const saveOffer = () => run(async () => {
                 const f = offerForm.value;
                 const record = {
-                    dinek: clean(f.dinek), cena: f.cena, typ: f.typ, dlc: clean(f.dlc) || null,
+                    dinek: clean(f.dinek), cena: f.cena, typ: f.typ, dlc: f.dlc || null,
                     kastrat: f.kastrat || mustNeuter.value, siodlo_max: f.siodlo_max, nowosc: f.nowosc,
                     // puste pole to brak statystyki, a nie zero; mutacja 0 to brak mutacji
                     ...Object.fromEntries(COLUMNS.map(c => [c, Number.isFinite(f[c]) && (f[c] || !c.startsWith('mut_')) ? f[c] : null]))
@@ -265,7 +268,7 @@ function startApp(me, speciesRows, offerRows) {
 
             return {
                 STAT_KEYS, level, isAdmin, tab, search, busy, message, shownSpecies, speciesNames, variantsOf,
-                OFFER_TYPES, offers, shownOffers, offerNames, filters, grouped, sort, sortBy, dlcNames, filtering, clearFilters, offerRowsShown, isOpen, toggleGroup, allOpen, toggleAll, edit, editPrice, savePrice, copyOffer, offerForm, openOffer, offerFromDino, mustNeuter, tooCheap, priceText, price, priceRound, pickPrice, setPriceRound, adjustPrice, saveOffer, removeOffer,
+                OFFER_TYPES, DLC_NAMES, offers, shownOffers, offerNames, filters, grouped, sort, sortBy, dlcNames, filtering, clearFilters, offerRowsShown, isOpen, toggleGroup, allOpen, toggleAll, edit, editPrice, savePrice, copyOffer, offerForm, openOffer, offerFromDino, mustNeuter, tooCheap, priceText, price, priceRound, pickPrice, setPriceRound, adjustPrice, saveOffer, removeOffer,
                 speciesForm, openSpecies, saveSpecies, removeSpecies, icons, knownIcon
             };
         }

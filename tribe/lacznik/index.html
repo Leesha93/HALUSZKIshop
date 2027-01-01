@@ -39,7 +39,7 @@
                             <span>Haluszki & MZ</span>
                             <span class="text-xs px-2 py-0.5 rounded-full bg-[#d4a358]/20 text-[#d4a358] border border-[#d4a358]/30 font-semibold tracking-normal">Łącznik Dino</span>
                         </h1>
-                        <p class="text-[11px] text-[#a68d60] font-medium tracking-wide">Automatyczny OCR statystyk ARK • Wyznaczanie BEST • Kalkulator cen (+1 widmowy LVL)</p>
+                        <p class="text-[11px] text-[#a68d60] font-medium tracking-wide">Wspólny dla całego tribu • odczyt zrzutów, łączenie i ceny</p>
                     </div>
                 </div>
 
@@ -60,11 +60,11 @@
                     <button @click="exportData" title="Eksportuj do JSON" class="btn-secondary p-2 rounded-xl text-xs" :disabled="!hasAnyData">
                         <app-icon name="download" class="w-4 h-4"></app-icon>
                     </button>
-                    <button @click="$refs.importFileInput.click()" title="Importuj z JSON" class="btn-secondary p-2 rounded-xl text-xs">
+                    <button @click="$refs.importFileInput.click()" title="Dodaj dino z pliku JSON" class="btn-secondary p-2 rounded-xl text-xs">
                         <app-icon name="upload" class="w-4 h-4"></app-icon>
                     </button>
                     <input type="file" ref="importFileInput" @change="importData" accept=".json" class="hidden">
-                    <button @click="confirmClearAll" title="Wyczyść łącznik (lista dino zostaje)" class="btn-secondary p-2 rounded-xl text-xs text-red-400 hover:text-red-300 hover:border-red-400/40 cursor-pointer" :disabled="!hasAnyData">
+                    <button @click="confirmClearAll" v-if="isAdmin" title="Wyczyść łącznik całego tribu (lista dino zostaje)" class="btn-secondary p-2 rounded-xl text-xs text-red-400 hover:text-red-300 hover:border-red-400/40 cursor-pointer" :disabled="!hasAnyData">
                         <app-icon name="trash-2" class="w-4 h-4"></app-icon>
                     </button>
                 </div>
@@ -226,7 +226,7 @@
                                 <app-icon name="plus" class="w-4 h-4"></app-icon>
                                 <span>Dodaj osobnika</span>
                             </button>
-                            <button v-if="fromListCount" @click="pullFromList(activeGroup)" class="btn-secondary px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer" title="Wczytaj do łącznika dino tribu z listy">
+                            <button v-if="fromListCount" @click="pullFromList" class="btn-secondary px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer" title="Wczytaj do łącznika dino tribu z listy">
                                 <app-icon name="download" class="w-4 h-4"></app-icon>
                                 <span>Weź z listy ({{ fromListCount }})</span>
                             </button>
@@ -316,8 +316,8 @@
                                     <!-- Przyciski akcji -->
                                     <td class="py-2.5 px-3 text-center">
                                         <div class="flex items-center justify-center gap-1">
-                                            <button @click="addSpecimenToList(activeGroup, specimen)" :disabled="isSaving || (specimen.listId && !specimen.listDirty)" :title="!specimen.listId ? 'Dodaj na listę' : specimen.listDirty ? 'Zapisz zmiany na liście' : 'Jest na liście'" :class="['p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer', specimen.listId && !specimen.listDirty ? 'text-emerald-400' : 'text-[#d4a358]']">
-                                                <app-icon :name="!specimen.listId ? 'list-plus' : specimen.listDirty ? 'refresh-cw' : 'list-checks'" class="w-3.5 h-3.5"></app-icon>
+                                            <button @click="addSpecimenToList(specimen)" :disabled="isSaving || specimen.onList" :title="specimen.onList ? 'Jest na liście' : 'Dodaj na listę'" :class="['p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer', specimen.onList ? 'text-emerald-400' : 'text-[#d4a358]']">
+                                                <app-icon :key="String(specimen.onList)" :name="specimen.onList ? 'list-checks' : 'list-plus'" class="w-3.5 h-3.5"></app-icon>
                                             </button>
                                             <button @click="editSpecimen(specimen)" title="Edytuj" class="p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white transition-colors cursor-pointer">
                                                 <app-icon name="pencil" class="w-3.5 h-3.5"></app-icon>
@@ -391,12 +391,13 @@
                                     <p class="text-xs text-[#a68d60]">
                                         <span v-if="priceStatus === 'ok'" class="text-emerald-400">Ceny z kalkulatora serwera</span>
                                         <span v-else-if="priceStatus === 'loading'">Pytam kalkulator serwera…</span>
+                                        <span v-else-if="!activePricing.baseSpeciesPrice" class="text-rose-400">Ten wariant nie ma ceny bazowej. Uzupełnij ją na liście dino, w zakładce Gatunki.</span>
                                         <span v-else class="text-rose-400">Brak ceny: kalkulator serwera nie odpowiedział. <button type="button" @click="fetchPrice" class="underline cursor-pointer">Spróbuj ponownie</button></span>
                                     </p>
                                 </div>
                             </div>
                             <label :class="['text-xs font-bold flex items-center gap-2 px-3 py-2 rounded-xl border', isNeutered ? 'border-[#d4a358]/50 text-white bg-[#d4a358]/10' : 'border-[#d4a358]/20 text-[#a68d60]', mustNeuter ? 'cursor-not-allowed' : 'cursor-pointer']">
-                                <input type="checkbox" :checked="isNeutered" :disabled="mustNeuter" @change="activeGroup.neutered = $event.target.checked; saveToLocalStorage()">
+                                <input type="checkbox" :checked="isNeutered" :disabled="mustNeuter" @change="activeGroup.neutered = $event.target.checked; saveView()">
                                 <span>Kastrat<span v-if="mustNeuter" class="font-medium"> (obowiązkowy, 100+ pkt mutacji)</span></span>
                             </label>
                         </div>
@@ -436,14 +437,20 @@
                                     <app-icon name="rotate-ccw" class="w-4 h-4"></app-icon>
                                 </button>
                             </div>
-                            <button @click="addBestToList(activeGroup)" :disabled="isSaving || !activeCombinedLevel" class="btn-secondary px-5 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto" title="Dodaje połączenie (BEST) jako nowe dino">
-                                <app-icon name="list-plus" class="w-4 h-4"></app-icon>
-                                <span>Dodaj na listę</span>
-                            </button>
-                            <button @click="copyRowForExcel(activeGroup)" :disabled="priceStatus !== 'ok'" class="btn-gold px-6 py-3 rounded-xl text-sm font-black flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto">
-                                <app-icon name="copy" class="w-4 h-4"></app-icon>
-                                <span>Kopiuj wiersz</span>
-                            </button>
+                            <div class="w-full flex flex-wrap justify-end gap-3">
+                                <button @click="addBestToList(activeGroup)" :disabled="isSaving || !activeCombinedLevel" class="btn-secondary px-5 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto" title="Dodaje połączenie (BEST) jako nowe dino">
+                                    <app-icon name="list-plus" class="w-4 h-4"></app-icon>
+                                    <span>Dodaj na listę</span>
+                                </button>
+                                <button @click="sendToShop(activeGroup)" :disabled="priceStatus !== 'ok'" class="btn-secondary px-5 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto" title="Otwiera gotową ofertę do sprawdzenia i zapisania w sklepiku">
+                                    <app-icon name="store" class="w-4 h-4"></app-icon>
+                                    <span>Do sklepiku</span>
+                                </button>
+                                <button @click="copyRowForExcel(activeGroup)" :disabled="priceStatus !== 'ok'" class="btn-gold px-6 py-3 rounded-xl text-sm font-black flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto">
+                                    <app-icon name="copy" class="w-4 h-4"></app-icon>
+                                    <span>Kopiuj wiersz</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -576,7 +583,7 @@
                     <button @click="closeAcceptModal" class="btn-secondary px-5 py-2.5 rounded-xl text-xs cursor-pointer">
                         Anuluj
                     </button>
-                    <button @click="savePendingDino" class="btn-gold px-6 py-2.5 rounded-xl text-xs flex items-center gap-2 cursor-pointer shadow-lg">
+                    <button @click="savePendingDino" :disabled="isSaving" class="btn-gold px-6 py-2.5 rounded-xl text-xs flex items-center gap-2 cursor-pointer shadow-lg">
                         <app-icon name="check" class="w-4 h-4"></app-icon>
                         <span>{{ editMode ? 'Zapisz zmiany' : 'Zatwierdź i dodaj do tabeli' }}</span>
                     </button>
@@ -677,11 +684,12 @@
             return reg;
         }
 
-        const startApp = (species) => {
+        const startApp = (me, species, dinoRows) => {
         const app = createApp({
 
             setup() {
-                // Stan danych hodowlanych
+                const isAdmin = me.rola === 'admin';
+                // Stan danych hodowlanych (układany z bazy w buildGroups)
                 const speciesGroups = ref([]);
                 const activeGroupId = ref(null);
 
@@ -876,7 +884,7 @@
                     if (entry) {
                         baseSpeciesPrice = entry.base || (entry.variants && (entry.variants['(DLC)'] || entry.variants['DLC'])) || 0;
                         if (variant && entry.variants) {
-                            if (entry.variants[variant]) {
+                            if (variant in entry.variants) {
                                 baseSpeciesPrice = entry.variants[variant];
                             } else {
                                 const vClean = variant.replace(/[- ]/g, '').toUpperCase();
@@ -1077,70 +1085,21 @@
                 };
 
                 // Zapisywanie zatwierdzonego osobnika
-                const savePendingDino = () => {
+                const savePendingDino = () => withSaving(async () => {
                     const data = pendingDino.value;
                     if (!data.species) { showToast('Wybierz gatunek z listy.'); return; }
-
-                    // Szukamy istniejącej grupy gatunku
-                    let group = speciesGroups.value.find(g => g.species === data.species && g.variant === data.variant);
-                    if (!group) {
-                        group = {
-                            id: 'group_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-                            species: data.species,
-                            variant: data.variant,
-                            specimens: []
-                        };
-                        speciesGroups.value.push(group);
-                    }
-
-                    if (editMode.value && editingSpecimenId.value) {
-                        // Aktualizacja istniejącego
-                        const targetSpecimen = group.specimens.find(s => s.id === editingSpecimenId.value);
-                        if (targetSpecimen) {
-                            targetSpecimen.name = data.name;
-                            targetSpecimen.sex = data.sex;
-                            targetSpecimen.stats = { ...data.stats };
-                            targetSpecimen.mut = { ...data.mut };
-                            targetSpecimen.listDirty = !!targetSpecimen.listId;
-                        } else {
-                            // Jeśli zmieniono grupę gatunku podczas edycji
-                            let listId;
-                            for (const g of speciesGroups.value) {
-                                const idx = g.specimens.findIndex(s => s.id === editingSpecimenId.value);
-                                if (idx !== -1) {
-                                    listId = g.specimens[idx].listId;
-                                    g.specimens.splice(idx, 1);
-                                    break;
-                                }
-                            }
-                            group.specimens.push({
-                                id: editingSpecimenId.value,
-                                name: data.name,
-                                sex: data.sex,
-                                stats: { ...data.stats },
-                                mut: { ...data.mut },
-                                listId,
-                                listDirty: !!listId
-                            });
-                        }
-                        showToast(`Zaktualizowano osobnika ${data.name}!`);
+                    const row = await ensureSpeciesRow(data.species, data.variant);
+                    const record = { gatunek_id: row.id, nazwa: data.name || 'Dino', plec: data.sex, ...statColumns(data.stats, data.mut), zmieniono: new Date().toISOString() };
+                    if (editMode.value) {
+                        const saved = await must(db.from('dino').update(record).eq('id', editingSpecimenId.value).select('id'));
+                        if (!saved.length) throw new Error('Ktoś w międzyczasie usunął to dino. Dodaj je od nowa.');
                     } else {
-                        // Dodanie nowego
-                        group.specimens.push({
-                            id: 'specimen_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-                            name: data.name || 'Dino',
-                            sex: data.sex,
-                            stats: { ...data.stats },
-                            mut: { ...data.mut }
-                        });
-                        showToast(`Dodano ${data.name} do ${data.species}!`);
+                        await must(db.from('dino').insert({ ...record, w_laczniku: true, na_liscie: false }));
                     }
-
-                    activeGroupId.value = group.id;
+                    showToast(editMode.value ? `Zapisano ${record.nazwa}.` : `Dodano ${record.nazwa} do ${data.species}.`);
+                    activeGroupId.value = row.id;
                     closeAcceptModal();
-                    saveToLocalStorage();
-                    refreshIcons();
-                };
+                });
 
                 const closeAcceptModal = () => {
                     showAcceptModal.value = false;
@@ -1193,10 +1152,11 @@
 
                 // Usuwanie osobnika
                 const deleteSpecimen = (group, specimen) => {
-                    if (!confirm(`Czy na pewno usunąć osobnika ${specimen.name}?`)) return;
-                    group.specimens = group.specimens.filter(s => s.id !== specimen.id);
-                    saveToLocalStorage();
-                    showToast(`Usunięto ${specimen.name}.`);
+                    if (!confirm(`Usunąć ${specimen.name} z łącznika? Zniknie u całego tribu.`)) return;
+                    withSaving(async () => {
+                        await takeOff([specimen.id], 'w_laczniku');
+                        showToast(`Usunięto ${specimen.name}.`);
+                    });
                 };
 
                 // Tworzenie nowej pustej grupy gatunku
@@ -1209,50 +1169,148 @@
                     refreshIcons();
                 };
 
-                const createNewSpeciesGroup = () => {
-                    const sp = newSpeciesForm.value.species;
-                    const vr = newSpeciesForm.value.variant;
-                    let existing = speciesGroups.value.find(g => g.species === sp && g.variant === vr);
-                    if (!existing) {
-                        existing = {
-                            id: 'group_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-                            species: sp,
-                            variant: vr,
-                            specimens: []
-                        };
-                        speciesGroups.value.push(existing);
-                    }
-                    activeGroupId.value = existing.id;
+                const createNewSpeciesGroup = () => withSaving(async () => {
+                    const { species: name, variant } = newSpeciesForm.value;
+                    const row = await ensureSpeciesRow(name, variant);
+                    view.opened = [...new Set([...view.opened, row.id])];
+                    saveView();
+                    activeGroupId.value = row.id;
                     showNewSpeciesModal.value = false;
-                    saveToLocalStorage();
-                    showToast(`Aktywowano gatunek ${sp}!`);
-                };
+                });
 
                 // Edycja wariantu aktywnej grupy
                 const openEditGroupModal = (group) => {
-                    const newVar = prompt(`Podaj wariant dla ${group.species} (np. ABERRANT, X, R, S, lub zostaw puste dla Standard):`, group.variant);
-                    if (newVar !== null) {
-                        group.variant = newVar.trim().toUpperCase();
-                        group.specimens.forEach(s => { s.listDirty = !!s.listId; });
-                        saveToLocalStorage();
-                        showToast(`Zmieniono wariant na: ${group.variant || 'Standard'}`);
-                    }
+                    const answer = prompt(`Podaj wariant dla ${group.species} (np. ABERRANT, X, R, S, lub zostaw puste dla Standard):`, group.variant);
+                    if (answer === null) return;
+                    const variant = answer.trim().toUpperCase();
+                    if (variant === group.variant) return;
+                    withSaving(async () => {
+                        const row = await ensureSpeciesRow(group.species, variant);
+                        await must(db.from('dino').update({ gatunek_id: row.id }).eq('gatunek_id', group.id).eq('w_laczniku', true));
+                        view.opened = view.opened.map(id => id === group.id ? row.id : id);
+                        if (group.neutered) view.neutered[row.id] = true;
+                        saveView();
+                        activeGroupId.value = row.id;
+                        showToast(`Zmieniono wariant na: ${variant || 'Standard'}`);
+                    });
                 };
 
                 const confirmDeleteGroup = (group) => {
-                    if (!confirm(`Czy na pewno usunąć cały gatunek ${group.species} wraz ze wszystkimi (${(group.specimens ? group.specimens.length : 0)}) osobnikami?`)) return;
-                    speciesGroups.value = speciesGroups.value.filter(g => g.id !== group.id);
-                    if (speciesGroups.value.length > 0) {
-                        activeGroupId.value = speciesGroups.value[0].id;
-                    } else {
-                        activeGroupId.value = null;
-                    }
-                    saveToLocalStorage();
-                    showToast(`Usunięto gatunek ${group.species}.`);
+                    if (!confirm(`Usunąć z łącznika ${group.species} ${group.variant} i wszystkie osobniki (${group.specimens.length})? Znikną u całego tribu.`)) return;
+                    withSaving(async () => {
+                        await takeOff(group.specimens.map(s => s.id), 'w_laczniku');
+                        view.opened = view.opened.filter(id => id !== group.id);
+                        saveView();
+                        showToast(`Usunięto ${group.species}.`);
+                    });
                 };
 
-                // Trwałość w LocalStorage
+                // DANE WSPÓLNE DLA TRIBU (Supabase, tabela dino)
+                // w_laczniku: dino widać w łączniku, na_liscie: dino widać na liście dino. Jedno dino może być w obu miejscach.
+                const isSaving = ref(false);
+                const rows = ref(dinoRows);
+
+                // Tylko w tej przeglądarce: otwarte puste gatunki i zaznaczenie "Kastrat" przy wycenie
+                const VIEW_KEY = 'haluszki_lacznik_widok';
+                const view = { opened: [], neutered: {} };
+                try { Object.assign(view, JSON.parse(localStorage.getItem(VIEW_KEY))); } catch (e) { console.warn(e); }
+                const saveView = () => {
+                    for (const g of speciesGroups.value) {
+                        if (g.neutered) view.neutered[g.id] = true; else delete view.neutered[g.id];
+                    }
+                    localStorage.setItem(VIEW_KEY, JSON.stringify(view));
+                };
+
+                // Grupa = gatunek z wariantem; jej id to id z tabeli gatunki
+                const buildGroups = () => {
+                    const groups = new Map();
+                    const open = (id) => {
+                        const g = species.find(x => x.id === id);
+                        if (g && !groups.has(id)) groups.set(id, { id, species: g.gatunek, variant: g.wariant, neutered: !!view.neutered[id], specimens: [] });
+                        return groups.get(id);
+                    };
+                    for (const d of rows.value) {
+                        if (d.w_laczniku) open(d.gatunek_id)?.specimens.push({
+                            id: d.id, name: d.nazwa, sex: d.plec, onList: d.na_liscie,
+                            stats: Object.fromEntries(STAT_KEYS.map(k => [k, d[k.toLowerCase()]])),
+                            mut: Object.fromEntries(STAT_KEYS.map(k => [k, d['mut_' + k.toLowerCase()]]))
+                        });
+                    }
+                    view.opened.forEach(open);
+                    speciesGroups.value = [...groups.values()];
+                    if (!groups.has(activeGroupId.value)) activeGroupId.value = sortedGroups.value[0]?.id ?? null;
+                };
+
+                let loadNumber = 0;
+                const reload = async () => {
+                    const number = ++loadNumber;
+                    const fresh = await loadAll('dino', '*');
+                    if (number !== loadNumber) return;
+                    // ktoś mógł dodać nowy gatunek
+                    if (fresh.some(d => !species.some(g => g.id === d.gatunek_id))) species.splice(0, species.length, ...await loadSpecies());
+                    if (JSON.stringify(fresh) !== JSON.stringify(rows.value)) rows.value = fresh;
+                    buildGroups();
+                };
+
+                // Jeden zapis naraz, po nim świeże dane z bazy
+                const withSaving = async (work) => {
+                    if (isSaving.value) return;
+                    isSaving.value = true;
+                    try {
+                        await work();
+                        await reload();
+                    } catch (e) {
+                        console.error('Błąd zapisu w łączniku:', e);
+                        showToast(e.code || !e.message || e instanceof TypeError ? 'Nie udało się zapisać. Sprawdź internet i spróbuj ponownie.' : e.message);
+                    } finally {
+                        isSaving.value = false;
+                    }
+                };
+
+                // Wariantu spoza słownika nie gubimy, tylko dopisujemy go bez ceny
+                const ensureSpeciesRow = async (name, variant) => {
+                    const find = () => species.find(g => g.gatunek === name && g.wariant === (variant || ''));
+                    if (find()) return find();
+                    const ikonka = species.find(g => g.gatunek === name && g.ikonka)?.ikonka || null;
+                    const { error } = await db.from('gatunki').insert({ gatunek: name, wariant: variant || '', ikonka });
+                    if (error && error.code !== '23505') throw error; // 23505: ktoś dodał go przed chwilą
+                    species.splice(0, species.length, ...await loadSpecies());
+                    return find();
+                };
+
+                // Dodaje do łącznika grupy z pliku JSON albo z dawnego brudnopisu; takich samych dino nie powtarza
+                const addGroups = async (groups) => {
+                    const key = (d) => JSON.stringify([d.gatunek_id, d.nazwa, d.plec, ...Object.keys(statColumns()).map(c => d[c])]);
+                    const inBase = await loadAll('dino', '*');
+                    const have = new Map(inBase.map(d => [key(d), d]));
+                    const fresh = [], show = [];
+                    for (const g of groups) {
+                        const row = await ensureSpeciesRow(g.species.trim().toUpperCase(), g.variant.trim().toUpperCase());
+                        if (g.neutered) view.neutered[row.id] = true;
+                        if (!g.specimens.length) view.opened = [...new Set([...view.opened, row.id])];
+                        for (const s of g.specimens) {
+                            const record = { gatunek_id: row.id, nazwa: s.name, plec: s.sex, ...statColumns(s.stats, s.mut) };
+                            const same = (s.listId && !s.listDirty && inBase.find(d => d.id === s.listId)) || have.get(key(record));
+                            if (!same) fresh.push({ ...record, w_laczniku: true, na_liscie: false });
+                            else if (!same.w_laczniku) show.push(same.id);
+                        }
+                    }
+                    if (show.length) await must(db.from('dino').update({ w_laczniku: true }).in('id', show));
+                    if (fresh.length) await must(db.from('dino').insert(fresh));
+                    localStorage.setItem(VIEW_KEY, JSON.stringify(view));
+                    return fresh.length + show.length;
+                };
+
+                // Dawny brudnopis z tej przeglądarki trafia do wspólnego łącznika (raz); kopia zostaje w przeglądarce
                 const STORAGE_KEY = 'haluszki_breeding_registry_v1';
+                const moveOldDraft = async () => {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return;
+                    const count = await addGroups(sanitizeGroups(JSON.parse(raw)));
+                    localStorage.setItem(STORAGE_KEY + '_kopia', raw);
+                    localStorage.removeItem(STORAGE_KEY);
+                    if (count) showToast(`Przeniesiono Twoje dino do wspólnego łącznika: ${count}.`);
+                };
 
                 // Walidacja i czyszczenie struktury grup i osobników
                 const sanitizeGroups = (data) => {
@@ -1283,114 +1341,36 @@
                         }));
                 };
 
-                // LISTA DINO TRIBU (Supabase). Łącznik jest prywatnym brudnopisem w tej przeglądarce,
-                // na wspólną listę dino trafia dopiero po kliknięciu "Dodaj na listę".
-                const isSaving = ref(false);
-                const listCounts = ref({}); // gatunek_id -> lista id dino
+                // Dino tego gatunku, które są na liście, a nie ma ich w łączniku
+                const fromListIds = computed(() => rows.value.filter(d => d.gatunek_id === activeGroup.value?.id && d.na_liscie && !d.w_laczniku).map(d => d.id));
+                const fromListCount = computed(() => fromListIds.value.length);
 
-                const findSpeciesRow = (group) => species.find(r => r.gatunek === group.species && r.wariant === (group.variant || ''));
-
-                const refreshListCounts = async () => {
-                    try {
-                        const counts = {};
-                        for (const d of await loadAll('dino', 'id,gatunek_id')) (counts[d.gatunek_id] ||= []).push(d.id);
-                        listCounts.value = counts;
-                    } catch (e) {
-                        console.warn('Nie udało się sprawdzić listy dino:', e);
-                    }
-                };
-
-                // Ile dino tego gatunku jest na liście, a nie ma ich jeszcze w łączniku
-                const fromListCount = computed(() => {
-                    const g = activeGroup.value, row = g && findSpeciesRow(g);
-                    if (!row) return 0;
-                    const here = new Set(g.specimens.map(s => s.listId));
-                    return (listCounts.value[row.id] || []).filter(id => !here.has(id)).length;
-                });
-
-                // Zapis na liście: istniejący wpis poprawia, a skasowany lub nowy dodaje
-                const saveToList = async (group, values, listId) => {
-                    const row = findSpeciesRow(group);
-                    if (!row) throw new Error(`Wariantu ${group.species} ${group.variant || 'Standard'} nie ma w słowniku. Dodaj go w zakładce Gatunki na liście dino.`);
-                    const record = { gatunek_id: row.id, ...values };
-                    if (listId) {
-                        const { data, error } = await db.from('dino').update({ ...record, zmieniono: new Date().toISOString() }).eq('id', listId).select('id');
-                        if (error) throw error;
-                        if (data.length) return listId;
-                    }
-                    const { data, error } = await db.from('dino').insert(record).select('id').single();
-                    if (error) throw error;
-                    return data.id;
-                };
-
-                const withSaving = async (work) => {
-                    if (isSaving.value) return;
-                    isSaving.value = true;
-                    try {
-                        await work();
-                        await refreshListCounts();
-                    } catch (e) {
-                        console.error('Błąd listy dino:', e);
-                        showToast(e.code || !e.message ? 'Nie udało się zapisać na liście. Spróbuj ponownie.' : e.message);
-                    } finally {
-                        isSaving.value = false;
-                    }
-                };
-
-                const addSpecimenToList = (group, specimen) => withSaving(async () => {
-                    specimen.listId = await saveToList(group, { nazwa: specimen.name, plec: specimen.sex, ...statColumns(specimen.stats, specimen.mut) }, specimen.listId);
-                    specimen.listDirty = false;
-                    saveToLocalStorage();
+                const addSpecimenToList = (specimen) => withSaving(async () => {
+                    await must(db.from('dino').update({ na_liscie: true }).eq('id', specimen.id));
                     showToast(`${specimen.name} jest na liście dino.`);
                 });
 
                 const addBestToList = (group) => withSaving(async () => {
                     const { wild, mut } = calculateBest(group);
-                    await saveToList(group, { nazwa: 'BEST', kastrat: isNeutered.value, ...statColumns(wild, mut) });
+                    await must(db.from('dino').insert({ gatunek_id: group.id, nazwa: 'BEST', kastrat: isNeutered.value, ...statColumns(wild, mut), w_laczniku: false, na_liscie: true }));
                     showToast(`Połączenie ${group.species} jest na liście dino.`);
                 });
 
-                const pullFromList = (group) => withSaving(async () => {
-                    const { data, error } = await db.from('dino').select('*').eq('gatunek_id', findSpeciesRow(group).id).order('id');
-                    if (error) throw error;
-                    const here = new Set(group.specimens.map(s => s.listId));
-                    const fresh = data.filter(d => !here.has(d.id));
-                    group.specimens.push(...fresh.map(d => ({
-                        id: 'lista_' + d.id,
-                        name: d.nazwa,
-                        sex: d.plec,
-                        stats: Object.fromEntries(STAT_KEYS.map(k => [k, d[k.toLowerCase()]])),
-                        mut: Object.fromEntries(STAT_KEYS.map(k => [k, d['mut_' + k.toLowerCase()]])),
-                        listId: d.id
-                    })));
-                    saveToLocalStorage();
-                    showToast(`Wczytano z listy: ${fresh.length}.`);
+                // Ofertę zapisuje się na podstronie listy, po sprawdzeniu typu i ceny
+                const sendToShop = (group) => {
+                    const { wild, mut } = calculateBest(group);
+                    sessionStorage.setItem('haluszki_do_sklepiku', JSON.stringify({
+                        g: { gatunek: group.species, wariant: group.variant || '' },
+                        kastrat: isNeutered.value, cena: effectivePrice.value, ...statColumns(wild, mut)
+                    }));
+                    location.href = '../lista/';
+                };
+
+                const pullFromList = () => withSaving(async () => {
+                    const ids = fromListIds.value;
+                    await must(db.from('dino').update({ w_laczniku: true }).in('id', ids));
+                    showToast(`Wczytano z listy: ${ids.length}.`);
                 });
-
-                const saveToLocalStorage = () => {
-                    try {
-                        const clean = sanitizeGroups(speciesGroups.value);
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
-                    } catch (e) {
-                        console.error('Błąd zapisu w localStorage:', e);
-                    }
-                };
-
-                const loadFromLocalStorage = () => {
-                    try {
-                        const raw = localStorage.getItem(STORAGE_KEY);
-                        if (raw) {
-                            const parsed = JSON.parse(raw);
-                            const clean = sanitizeGroups(parsed);
-                            speciesGroups.value = clean;
-                            if (clean.length > 0) {
-                                activeGroupId.value = clean[0].id;
-                            }
-                        }
-                    } catch (e) {
-                        console.error('Błąd odczytu z localStorage:', e);
-                    }
-                };
 
                 // Eksport i import JSON
                 const exportData = () => {
@@ -1405,38 +1385,24 @@
                     showToast('Wyeksportowano bazę do pliku JSON!');
                 };
 
-                const importData = (e) => {
+                const importData = async (e) => {
                     const file = e.target.files?.[0];
-                    if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = (event) => {
-                        try {
-                            const imported = JSON.parse(event.target.result);
-                            if (Array.isArray(imported)) {
-                                speciesGroups.value = sanitizeGroups(imported);
-                                if (speciesGroups.value.length > 0) {
-                                    activeGroupId.value = speciesGroups.value[0].id;
-                                }
-                                saveToLocalStorage();
-                                showToast('Pomyślnie zaimportowano bazę!');
-                            } else {
-                                alert('Nieprawidłowy format pliku JSON.');
-                            }
-                        } catch (err) {
-                            alert('Błąd odczytu pliku: ' + err.message);
-                        }
-                    };
-                    reader.readAsText(file);
                     e.target.value = '';
+                    if (!file) return;
+                    let groups;
+                    try { groups = JSON.parse(await file.text()); } catch (err) { groups = null; }
+                    if (!Array.isArray(groups)) { showToast('To nie jest plik z eksportu łącznika.'); return; }
+                    withSaving(async () => showToast(`Dodano z pliku: ${await addGroups(sanitizeGroups(groups))}.`));
                 };
 
                 const confirmClearAll = () => {
-                    if (confirm('Wyczyścić cały łącznik? Tego nie da się cofnąć. Lista dino tribu zostaje bez zmian.')) {
-                        speciesGroups.value = [];
-                        activeGroupId.value = null;
-                        localStorage.removeItem(STORAGE_KEY);
+                    if (!confirm('Wyczyścić cały łącznik u WSZYSTKICH w tribie? Tego nie da się cofnąć. Lista dino zostaje bez zmian.')) return;
+                    withSaving(async () => {
+                        await takeOff(rows.value.filter(d => d.w_laczniku).map(d => d.id), 'w_laczniku');
+                        view.opened = [];
+                        saveView();
                         showToast('Wyczyszczono łącznik.');
-                    }
+                    });
                 };
 
                 const refreshIcons = () => {
@@ -1446,11 +1412,17 @@
                 };
 
                 onMounted(() => {
-                    loadFromLocalStorage();
+                    buildGroups();
+                    withSaving(moveOldDraft);
                     document.addEventListener('paste', handlePaste);
                     window.addEventListener('paste', handlePaste);
                     refreshIcons();
-                    refreshListCounts();
+                    // Zmiany innych osób: co 20 sekund i po powrocie do karty
+                    const refresh = () => {
+                        if (!document.hidden && !isSaving.value) reload().catch(e => console.warn('Nie udało się odświeżyć łącznika:', e));
+                    };
+                    setInterval(refresh, 20000);
+                    document.addEventListener('visibilitychange', refresh);
                 });
 
                 watch([speciesGroups, activeGroupId, showAcceptModal, showNewSpeciesModal], () => {
@@ -1463,7 +1435,7 @@
                 });
 
                 return {
-                    isSaving, fromListCount, addSpecimenToList, addBestToList, pullFromList,
+                    isAdmin, isSaving, saveView, fromListCount, addSpecimenToList, addBestToList, pullFromList, sendToShop,
                     speciesGroups, activeGroupId, activeGroup, hasAnyData,
                     isProcessing, isDragging, ocrProgressText, previewImageUrl, ocrResult,
                     showAcceptModal, showNewSpeciesModal, editMode, pendingDino, newSpeciesForm,
@@ -1479,7 +1451,7 @@
                     isNeutered,
                     priceStatus,
                     fetchPrice,
-                    saveToLocalStorage, activeCombinedLevel, activePricing, activeCalculatedPrice,
+                    activeCombinedLevel, activePricing, activeCalculatedPrice,
                     selectedPriceMode, priceOffset, selectPriceMode, adjustPrice, resetPriceOffset, effectivePrice,
                     toast, statLabel, formatPrice, formatNumber, getDinoImg, isBest, getSpecimenSum,
                     copyRowForExcel, triggerPasteOrUpload, handleDrop, handleFileSelected,
@@ -1510,7 +1482,7 @@
         app.mount('#app');
         };
 
-        requireMember().then(loadSpecies).then(startApp).catch(showBootError);
+        requireMember().then(async me => startApp(me, ...await Promise.all([loadSpecies(), loadAll('dino', '*')]))).catch(showBootError);
 
     </script>
 </body>

@@ -688,8 +688,8 @@
                 <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3">
                     <div v-if="cartDone" class="p-4 rounded-2xl border text-sm font-bold"
                          :class="cartDone.wyslano ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-amber-500/10 border-amber-500/30 text-amber-300'">
-                        <template v-if="cartDone.wyslano">Zamówienie nr {{ cartDone.numer }} wysłane. Odezwiemy się na Discordzie.</template>
-                        <template v-else>Zamówienie nr {{ cartDone.numer }} zapisane, ale bot nie dostarczył wiadomości. Skopiuj je i wyślij na Discordzie.</template>
+                        <template v-if="cartDone.wyslano">Zamówienie wysłane. Odezwiemy się na Discordzie.</template>
+                        <template v-else>Zamówienie zapisane, ale bot nie dostarczył wiadomości. Skopiuj je i wyślij na Discordzie.</template>
                     </div>
                     <p v-else-if="!cart.length" class="text-center text-sm text-[#b89f7a] py-10">Koszyk jest pusty.</p>
 

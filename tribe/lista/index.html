@@ -131,7 +131,10 @@
                         <input v-model="offerForm.dinek" list="offer-names" class="field uppercase" maxlength="60" placeholder="np. REX-S" required>
                         <datalist id="offer-names"><option v-for="n in offerNames" :key="n" :value="n"></option></datalist></label>
                     <label><span class="lbl">Typ</span><select v-model="offerForm.typ" class="field" required><option value="" disabled>Wybierz typ</option><option v-for="t in OFFER_TYPES" :key="t">{{ t }}</option></select></label>
-                    <label><span class="lbl">DLC (skrót, może być puste)</span><input v-model="offerForm.dlc" class="field uppercase" maxlength="20" placeholder="np. LC"></label>
+                    <label><span class="lbl">DLC</span>
+                        <select v-model="offerForm.dlc" class="field"><option value="">Bez DLC</option>
+                            <option v-for="(name, code) in DLC_NAMES" :key="code" :value="code">{{ code }} ({{ name }})</option>
+                            <option v-if="offerForm.dlc && !DLC_NAMES[offerForm.dlc]" :value="offerForm.dlc">{{ offerForm.dlc }}</option></select></label>
                 </div>
                 <div class="grid grid-cols-[auto_1fr_1fr] gap-x-3 gap-y-2 items-center">
                     <span></span><span class="lbl text-center">Dzikie</span><span class="lbl text-center">Mutacje</span>

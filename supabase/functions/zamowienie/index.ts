@@ -147,7 +147,10 @@ async function notify(id: number, texts: string[]) {
         content,
         allowed_mentions: { parse: [] },
         components: n === texts.length - 1
-          ? [{ type: 1, components: [{ type: 2, style: 3, label: "Zrealizowane", custom_id: `zrealizowane:${id}` }] }]
+          ? [{ type: 1, components: [
+            { type: 2, style: 1, label: "Przygotowane", custom_id: `przygotowane:${id}` },
+            { type: 2, style: 3, label: "Zrealizowane", custom_id: `zrealizowane:${id}` },
+          ] }]
           : [],
       });
     }

@@ -150,6 +150,7 @@ async function notify(id: number, texts: string[]) {
           ? [{ type: 1, components: [
             { type: 2, style: 1, label: "Przygotowane", custom_id: `przygotowane:${id}` },
             { type: 2, style: 3, label: "Zrealizowane", custom_id: `zrealizowane:${id}` },
+            { type: 2, style: 4, label: "Anuluj zamówienie", custom_id: `anuluj:${id}` },
           ] }]
           : [],
       });

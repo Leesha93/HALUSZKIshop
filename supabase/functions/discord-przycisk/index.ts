@@ -1,5 +1,6 @@
-// Przyciski „Przygotowane” i „Zrealizowane” pod privem bota.
-// „Przygotowane” tylko powiadamia resztę tribu; na stałe w bazie zostaje dopiero zrealizowane.
+// Przyciski „Przygotowane”, „Zrealizowane” i „Anuluj zamówienie” pod privem bota.
+// „Przygotowane” i anulowanie powiadamiają resztę tribu; na stałe w bazie zostaje dopiero zrealizowane.
+// Anulowane ma status 'nowe' i pozycje[0].anulowal, więc znika samo po 14 dniach jak niezrealizowane.
 // Discord wywołuje tę funkcję (verify_jwt = false),
 // więc jedyną przepustką jest podpis Discorda, a klikać może tylko aktywny członek tribu.
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
@@ -29,12 +30,19 @@ const db = async (path: string, init: RequestInit = {}) => {
   return res.json();
 };
 const reply = (content: string) => json({ type: 4, data: { content, flags: 64 } }); // widzi tylko klikający
-const button = (id: string) => ({ type: 2, style: 3, label: "Zrealizowane", custom_id: `zrealizowane:${id}` });
+const button = (action: string, id: string, label: string, style: number) =>
+  ({ type: 2, style, label, custom_id: `${action}:${id}` });
+const row = (...buttons: unknown[]) => [{ type: 1, components: buttons }];
+const openButtons = (id: string, prepared: boolean) => row(
+  ...(prepared ? [] : [button("przygotowane", id, "Przygotowane", 1)]),
+  button("zrealizowane", id, "Zrealizowane", 3),
+  button("anuluj", id, "Anuluj zamówienie", 4),
+);
 // type 7: podmienia wiadomość, pod którą kliknięto
 const update = (content: string, components: unknown[]) => json({ type: 7, data: { content: content.slice(0, 2000), components } });
 
 // Priv do reszty tribu (bez klikającego)
-async function notify(id: string, clicker: string, content: string) {
+async function notify(clicker: string, content: string, components: unknown[]) {
   const members: { discord_id: string }[] = await db(`czlonkowie?select=discord_id&aktywny=is.true&discord_id=neq.${clicker}`);
   const discord = async (path: string, body: unknown) => {
     const res = await fetch("https://discord.com/api/v10" + path, {
@@ -49,7 +57,7 @@ async function notify(id: string, clicker: string, content: string) {
   const results = await Promise.allSettled(members.map(async (m) => {
     const dm = await discord("/users/@me/channels", { recipient_id: m.discord_id });
     await discord(`/channels/${dm.id}/messages`, {
-      content, allowed_mentions: { parse: [] }, components: [{ type: 1, components: [button(id)] }],
+      content, allowed_mentions: { parse: [] }, components,
     });
   }));
   results.forEach((r) => r.status === "rejected" && console.error(r.reason));
@@ -67,42 +75,67 @@ Deno.serve(async (req: Request) => {
 
     const body = JSON.parse(raw);
     if (body.type === 1) return json({ type: 1 }); // sprawdzenie adresu przez Discorda
-    const [, action, id] = /^(przygotowane|zrealizowane):(\d+)$/.exec(body.data?.custom_id ?? "") ?? [];
+    const [, action, id] = /^(przygotowane|zrealizowane|anuluj|anuluj_tak|wroc):(\d+)$/.exec(body.data?.custom_id ?? "") ?? [];
     if (body.type !== 3 || !id) return reply("Nie znam tej akcji.");
 
     const user = String(body.user?.id ?? body.member?.user?.id ?? "").replace(/\D/g, "");
     const [member] = await db(`czlonkowie?select=nick&aktywny=is.true&discord_id=eq.${user}`);
     if (!member) return reply("Tylko dla tribu.");
 
+    const read = async () => (await db(`zamowienia?select=nick,status,pozycje,zrealizowal&id=eq.${id}`))[0];
+    const gone = () => reply("Tego zamówienia już nie ma w bazie (niezrealizowane znikają po 14 dniach).");
+    // Zamknięte zamówienie (zrealizowane albo anulowane): dopisz kto i zabierz przyciski
+    // deno-lint-ignore no-explicit-any
+    const closed = (o: any) => {
+      const line = o.status === "zrealizowane" ? `✅ Zrealizowane (${o.zrealizowal})`
+        : o.pozycje[0].anulowal ? `❌ Anulowane (${o.pozycje[0].anulowal})` : null;
+      return line && update(`${body.message.content}\n\n${line}`, []);
+    };
+
+    const current = await read();
+    if (!current) return gone();
+    const done = closed(current);
+    if (done) return done;
+    const [first, ...rest] = current.pozycje;
+    const open = `zamowienia?id=eq.${id}&status=eq.nowe&pozycje->0->>anulowal=is.null`;
+
+    // Najpierw potwierdzenie, żeby przypadkowe kliknięcie niczego nie anulowało
+    if (action === "anuluj") {
+      return update(body.message.content, row(
+        button("anuluj_tak", id, "Tak, anuluj zamówienie", 4),
+        button("wroc", id, "Wróć", 2),
+      ));
+    }
+    if (action === "wroc") return update(body.message.content, openButtons(id, Boolean(first.przygotowal)));
+
+    // Discord czeka na odpowiedź tylko 3 s, więc privy idą w tle
+    const tell = (content: string, components: unknown[]) =>
+      EdgeRuntime.waitUntil(notify(user, `${content}\nNick: \`${current.nick}\``, components).catch(console.error));
+
     if (action === "przygotowane") {
-      const [current] = await db(`zamowienia?select=nick,status,pozycje,zrealizowal&id=eq.${id}`);
-      if (!current) return reply("Tego zamówienia już nie ma w bazie (niezrealizowane znikają po 14 dniach).");
-      if (current.status === "zrealizowane") {
-        return update(`${body.message.content}\n\n✅ Zrealizowane (${current.zrealizowal})`, []);
-      }
       // Kto przygotował, zapisujemy przy pierwszej pozycji. Filtr pilnuje, żeby powiadomienie poszło tylko raz.
-      const [first, ...rest] = current.pozycje;
-      const [marked] = await db(`zamowienia?id=eq.${id}&status=eq.nowe&pozycje->0->>przygotowal=is.null`, {
+      const [marked] = await db(`${open}&pozycje->0->>przygotowal=is.null`, {
         method: "PATCH",
         body: JSON.stringify({ pozycje: [{ ...first, przygotowal: member.nick }, ...rest] }),
       });
-      const who = marked ? member.nick : first.przygotowal ?? "ktoś z tribu";
-      if (marked) {
-        // Discord czeka na odpowiedź tylko 3 s, więc privy idą w tle
-        EdgeRuntime.waitUntil(
-          notify(id, user, `🛠️ **Zamówienie nr ${id} przygotowane** (${who})\nNick: \`${current.nick}\``).catch(console.error),
-        );
-      }
-      return update(`${body.message.content}\n\n🛠️ Przygotowane (${who})`, [{ type: 1, components: [button(id)] }]);
+      if (marked) tell(`🛠️ **Zamówienie nr ${id} przygotowane** (${member.nick})`, openButtons(id, true));
+      const after = marked ?? await read();
+      if (!after) return gone();
+      return closed(after) ||
+        update(`${body.message.content}\n\n🛠️ Przygotowane (${after.pozycje[0].przygotowal ?? "ktoś z tribu"})`, openButtons(id, true));
     }
 
-    let [order] = await db(`zamowienia?id=eq.${id}&status=eq.nowe`, {
+    const cancel = action === "anuluj_tak";
+    const [changed] = await db(open, {
       method: "PATCH",
-      body: JSON.stringify({ status: "zrealizowane", zrealizowano: new Date().toISOString(), zrealizowal: member.nick }),
+      body: JSON.stringify(cancel
+        // nowy odcisk: klient może od razu zamówić to samo jeszcze raz
+        ? { pozycje: [{ ...first, anulowal: member.nick }, ...rest], odcisk: `anulowane:${id}` }
+        : { status: "zrealizowane", zrealizowano: new Date().toISOString(), zrealizowal: member.nick }),
     });
-    order ??= (await db(`zamowienia?select=zrealizowal&id=eq.${id}`))[0];
-    if (!order) return reply("Tego zamówienia już nie ma w bazie (niezrealizowane znikają po 14 dniach).");
-    return update(`${body.message.content}\n\n✅ Zrealizowane (${order.zrealizowal})`, []); // przyciski znikają
+    if (cancel && changed) tell(`❌ **Zamówienie nr ${id} anulowane** (${member.nick})`, []);
+    const after = changed ?? await read();
+    return after ? closed(after) || reply("Nie udało się, kliknij jeszcze raz.") : gone();
   } catch (e) {
     console.error(e);
     return json({ error: "błąd" }, 500);

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strefa tribu | HALUSZKI</title>
+    <meta name="theme-color" content="#d4a358">
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/png" href="../ui/raw.png">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="tribe.css">
+</head>
+<body>
+    <main class="card">
+        <img src="../ui/raw.png" alt="Haluszki" class="logo">
+        <h1>Strefa tribu</h1>
+
+        <section id="view-loading"><p>Sprawdzam logowanie…</p></section>
+
+        <section id="view-login" hidden>
+            <p>Dla członków tribu Haluszki.</p>
+            <button id="login" class="btn">Zaloguj przez Discorda</button>
+        </section>
+
+        <section id="view-stranger" hidden>
+            <p>Nie ma Cię na liście tribu, więc nic tu nie zobaczysz.</p>
+            <p>Jeśli jesteś w Haluszkach, wyślij Annie swoje ID z Discorda:</p>
+            <code id="stranger-id"></code>
+        </section>
+
+        <section id="view-member" hidden>
+            <p>Cześć, <strong id="member-name"></strong>! Masz dostęp do strefy tribu.</p>
+            <p class="muted">Łącznik i lista dino pojawią się tutaj później.</p>
+            <h2>Członkowie</h2>
+            <ul id="members"></ul>
+        </section>
+
+        <p id="error" class="error" role="alert" hidden></p>
+        <button id="logout" class="link" hidden>Wyloguj</button>
+        <a href="../" class="link">Wróć do sklepiku</a>
+    </main>
+
+    <script src="supabase-js.min.js"></script>
+    <script src="../supabase_data.js"></script>
+    <script src="tribe.js"></script>
+</body>
+</html>

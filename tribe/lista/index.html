@@ -22,7 +22,7 @@
 <body class="custom-scrollbar">
     <p id="boot" class="p-8 text-center text-[#a68d60]">Wczytuję…</p>
 
-    <div id="app" v-cloak class="max-w-[1400px] mx-auto p-4 sm:p-6 flex flex-col gap-4">
+    <div id="app" v-cloak class="max-w-[1600px] mx-auto p-4 sm:p-6 flex flex-col gap-4">
         <header class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-2xl font-black text-white">Oferty sklepiku</h1>
             <nav class="flex gap-2 text-sm">
@@ -54,17 +54,16 @@
                 <label class="flex items-center gap-2 ml-auto"><input type="checkbox" v-model="grouped"> Grupuj po gatunku</label>
                 <button v-if="grouped && !filtering" @click="toggleAll" class="btn-secondary px-4 py-2 rounded-xl">{{ allOpen ? 'Zwiń wszystkie' : 'Rozwiń wszystkie' }}</button>
             </div>
-            <p class="text-sm text-[#a68d60]">Ofert: {{ shownOffers.length }} z {{ offers.length }}. Klienci widzą każdą zmianę od razu. W kolumnie Minimalna jest cena z kalkulatora, a pod nią różnica względem Waszej. Kliknij cenę, żeby ją zmienić, albo nagłówek kolumny, żeby posortować.</p>
+            <p class="text-sm text-[#a68d60]">Ofert: {{ shownOffers.length }} z {{ offers.length }}. Klienci widzą każdą zmianę od razu. W kolumnie Minimalna jest cena z kalkulatora, a pod nią różnica względem Waszej. Kliknij cenę, żeby ją zmienić, albo nagłówek kolumny, żeby posortować. „Minimalna” sortuje po różnicy: najpierw największa nadwyżka, po drugim kliknięciu braki i najmniejsza.<strong v-if="pending" class="text-white" role="status"> Liczę ceny minimalne, zostało: {{ pending }}.</strong></p>
             <div class="glass rounded-2xl overflow-x-auto custom-scrollbar">
                 <table class="w-full text-sm">
                     <thead class="text-[#a68d60] text-xs">
                         <tr>
                             <th v-for="h in [['dinek', 'Dino'], ['cena', 'Cena (DD)'], ['min', 'Minimalna'], ['typ', 'Typ'], ...STAT_KEYS.map(k => [k.toLowerCase(), k]), ['lvl', 'LVL']]" :key="h[0]"
-                                :class="['p-3', h[0] === 'dinek' || h[0] === 'typ' ? 'text-left' : 'text-right']" :aria-sort="sort.key === h[0] ? (sort.desc ? 'descending' : 'ascending') : 'none'">
-                                <span v-if="h[0] === 'min'" class="font-bold whitespace-nowrap" title="Cena minimalna z kalkulatora serwera">{{ h[1] }}</span>
-                                <button v-else @click="sortBy(h[0])" :class="['font-bold whitespace-nowrap', sort.key === h[0] && 'text-white']">{{ h[1] }}<span v-if="sort.key === h[0]"> {{ sort.desc ? '▼' : '▲' }}</span></button>
+                                :class="['px-2 py-3', h[0] === 'dinek' && 'pl-3 lg:sticky lg:left-0 lg:z-10 lg:bg-[#221a14]', h[0] === 'dinek' || h[0] === 'typ' ? 'text-left' : 'text-right']" :aria-sort="sort.key === h[0] ? (sort.desc ? 'descending' : 'ascending') : 'none'">
+                                <button @click="sortBy(h[0])" :title="h[0] === 'min' ? 'Sortuj po różnicy między Waszą ceną a minimalną' : null" :class="['font-bold whitespace-nowrap', sort.key === h[0] && 'text-white']">{{ h[1] }}<span v-if="sort.key === h[0]"> {{ sort.desc ? '▼' : '▲' }}</span></button>
                             </th>
-                            <th class="p-3 text-left">Cechy</th><th class="p-3"></th>
+                            <th class="px-2 py-3 text-left">Cechy</th><th class="px-2 py-3"></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#d4a358]/10">
@@ -82,8 +81,8 @@
                                 <span class="text-[#a68d60] text-xs num ml-2">ofert: {{ row.sub.count }}</span>
                             </td>
                             <template v-else>
-                                <td class="p-3 whitespace-nowrap font-bold text-white" :title="row.o.dinek">{{ splitVariant(row.o.dinek).name }}<span class="ml-2 inline-block rounded-md px-2 text-xs font-black uppercase text-[#140f0b]" :style="{ background: tag(row.o.dinek).color }">{{ tag(row.o.dinek).label }}</span></td>
-                                <td class="p-3 text-right num font-bold text-[#d4a358] whitespace-nowrap">
+                                <td class="px-2 pl-3 py-3 whitespace-nowrap font-bold text-white lg:sticky lg:left-0 lg:z-10 lg:bg-[#221a14]" :title="row.o.dinek">{{ splitVariant(row.o.dinek).name }}<span class="ml-2 inline-block rounded-md px-2 text-xs font-black uppercase text-[#140f0b]" :style="{ background: tag(row.o.dinek).color }">{{ tag(row.o.dinek).label }}</span></td>
+                                <td class="px-2 py-3 text-right num font-bold text-[#d4a358] whitespace-nowrap">
                                     <form v-if="edit && edit.id === row.o.id" @submit.prevent="savePrice(row.o)" class="flex items-center justify-end gap-1">
                                         <input id="price-input" v-model.number="edit.cena" @keydown.esc="edit = null" type="number" min="1" max="10000000" :aria-label="'Cena ' + row.o.dinek" class="field num !w-28 !py-1 text-right">
                                         <button :disabled="busy" class="btn-gold px-2 py-1 rounded-lg" title="Zapisz cenę">✓</button>
@@ -91,15 +90,15 @@
                                     </form>
                                     <button v-else @click="editPrice(row.o)" class="underline decoration-dotted underline-offset-4 font-bold" title="Zmień cenę">{{ row.o.cena }}</button>
                                 </td>
-                                <td class="p-3 text-right num whitespace-nowrap" v-for="m in [minOf(row.o)]" :title="m.title">{{ m.text }}<span v-if="m.diff != null" :class="['block text-xs', m.diff < 0 ? 'text-red-300 font-bold' : 'text-[#a68d60]']">{{ m.diff < 0 ? `brakuje ${-m.diff}` : m.diff ? `+${m.diff}` : 'równo' }}</span></td>
-                                <td class="p-3">{{ row.o.typ }}</td>
-                                <td v-for="k in STAT_KEYS" :key="k" class="p-3 text-right num whitespace-nowrap">{{ row.o[k.toLowerCase()] ?? '–' }}<span v-if="row.o['mut_' + k.toLowerCase()]" class="text-fuchsia-300 text-xs"> +{{ row.o['mut_' + k.toLowerCase()] }}</span></td>
-                                <td class="p-3 text-right num font-bold text-amber-400">{{ row.o.lvl }}</td>
-                                <td class="p-3 text-xs whitespace-nowrap text-[#e8d9b5]">{{ [row.o.kastrat && 'kastrat', row.o.siodlo_max && 'siodło max', row.o.nowosc && 'nowość', row.o.dlc && 'DLC ' + row.o.dlc].filter(Boolean).join(', ') }}</td>
-                                <td class="p-3 whitespace-nowrap text-right">
-                                    <button @click="openOffer(row.o)" class="underline px-2 py-1">Edytuj</button>
-                                    <button @click="copyOffer(row.o)" class="underline px-2 py-1 text-[#d4a358]">Powiel</button>
-                                    <button @click="removeOffer(row.o)" :disabled="busy" class="underline px-2 py-1 text-red-400">Usuń</button>
+                                <td class="px-2 py-3 text-right num whitespace-nowrap" v-for="m in [minOf(row.o)]" :title="m.title">{{ m.text }}<span v-if="m.diff != null" :class="['block text-xs', m.diff < 0 ? 'text-red-300 font-bold' : 'text-[#a68d60]']">{{ m.diff < 0 ? `brakuje ${-m.diff}` : m.diff ? `+${m.diff}` : 'równo' }}</span></td>
+                                <td class="px-2 py-3">{{ row.o.typ }}</td>
+                                <td v-for="k in STAT_KEYS" :key="k" class="px-2 py-3 text-right num whitespace-nowrap">{{ row.o[k.toLowerCase()] ?? '–' }}<span v-if="row.o['mut_' + k.toLowerCase()]" class="text-fuchsia-300 text-xs"> +{{ row.o['mut_' + k.toLowerCase()] }}</span></td>
+                                <td class="px-2 py-3 text-right num font-bold text-amber-400">{{ row.o.lvl }}</td>
+                                <td class="px-2 py-3 text-xs min-w-[90px] text-[#e8d9b5]">{{ [row.o.kastrat && 'kastrat', row.o.siodlo_max && 'siodło max', row.o.nowosc && 'nowość', row.o.dlc && 'DLC ' + row.o.dlc].filter(Boolean).join(', ') }}</td>
+                                <td class="px-2 py-3 whitespace-nowrap text-right lg:sticky lg:right-0 lg:z-10 lg:bg-[#221a14]">
+                                    <button @click="openOffer(row.o)" class="underline px-1 py-1">Edytuj</button>
+                                    <button @click="copyOffer(row.o)" class="underline px-1 py-1 text-[#d4a358]">Powiel</button>
+                                    <button @click="removeOffer(row.o)" :disabled="busy" class="underline px-1 py-1 text-red-400">Usuń</button>
                                 </td>
                             </template>
                         </tr>

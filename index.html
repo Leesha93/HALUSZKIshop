@@ -395,14 +395,14 @@
                                                  isKastratActive && !isKastratRequired ? 'bg-[#d4a358] border-[#d4a358] text-[#110e0a] shadow-[0_0_12px_rgba(212,163,88,0.35)]' : '',
                                                  !isKastratActive ? 'bg-[#1c1611] border-[#d4a358]/20 text-[#b89f7a] hover:border-[#d4a358]/60 hover:text-white' : '',
                                                  isKastratRequired ? 'bg-rose-500/15 border-rose-500/40 text-rose-300 opacity-90 cursor-not-allowed' : '']"
-                                        :title="isKastratRequired ? 'Kastrat wymagany (+100 mutacji)' : 'Kup jako kastrat (Rabat -20%)'">
+                                        :title="isKastratRequired ? 'Kastrat wymagany (+100 mutacji)' : `Kup jako kastrat (Rabat${kastratPercent})`">
                                     <div class="flex items-center gap-1.5 min-w-0">
                                         <i data-lucide="scissors" class="w-3.5 h-3.5 shrink-0"></i>
                                         <span>{{ isKastratRequired ? 'Kastrat' : 'Kastrat' }}</span>
                                     </div>
                                     <span :class="['text-[10px] sm:text-[11px] font-black uppercase px-2 py-0.5 rounded-md whitespace-nowrap shrink-0',
                                                   isKastratActive && !isKastratRequired ? 'bg-black/20 text-[#110e0a]' : (isKastratRequired ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30')]">
-                                        {{ isKastratRequired ? 'Wymagany' : '-20% Rabat' }}
+                                        {{ isKastratRequired ? 'Wymagany' : `${kastratPercent} Rabat`.trim() }}
                                     </span>
                                 </button>
                             </div>
@@ -616,7 +616,7 @@
                                 <!-- Kastrat Rabat -->
                                 <div v-if="isKastratActive && !isKastratRequired" class="flex justify-between items-center gap-2 text-emerald-300 bg-emerald-500/10 p-2.5 rounded-xl border border-emerald-500/20">
                                     <span class="flex items-center gap-2 font-bold text-xs uppercase">
-                                        <i data-lucide="scissors" class="w-3.5 h-3.5"></i> Kastrat (Rabat -20%):
+                                        <i data-lucide="scissors" class="w-3.5 h-3.5"></i> Kastrat (Rabat{{ kastratPercent }}):
                                     </span>
                                     <strong class="font-black text-xs whitespace-nowrap">-{{ formatPrice(kastratDiscount) }} DD</strong>
                                 </div>
@@ -874,8 +874,8 @@
     <script src="ark_data.js"></script>
     <script src="shop_list_data.js"></script>
     <script src="supabase_data.js?v=3"></script>
-    <script src="koszyk.js?v=9"></script>
+    <script src="koszyk.js?v=10"></script>
     <script src="tribe_entry.js?v=2"></script>
-    <script src="app.js?v=15"></script>
+    <script src="app.js?v=16"></script>
 </body>
 </html>

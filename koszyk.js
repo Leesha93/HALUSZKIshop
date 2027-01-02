@@ -22,7 +22,7 @@ function orderBlock(i) {
         `💰 **Cena:** ${price}${i.ile > 1 ? ' za sztukę' : ''}`,
         i.plec && `🧬 **Płeć:** ${i.plec === 'samiec' ? 'Samiec ♂' : 'Samica ♀'}`,
         i.wiek && `🐣 **Postać:** ${i.wiek === 'dorosly' ? 'Dorosły' : 'Do wyklucia na miejscu'}`,
-        i.kastrat && `✂️ **Kastrat:** TAK${i.kastratWym === undefined ? '' : i.kastratWym ? ' (Wymagany)' : ' (-20% w cenie)'}`,
+        i.kastrat && `✂️ **Kastrat:** TAK${i.kastratWym === undefined ? '' : i.kastratWym ? ' (Wymagany)' : i.custom && i.dino.startsWith('GIGADESMODUS') ? ' (z rabatem)' : ' (-20% w cenie)'}`,
         muts.length && `\n🛠️ **Konfiguracja mutacji (+${total} pkt):**\n${muts.map(s => `• **${s.label}:** +${i.mut[s.key]} pkt`).join('\n')}`,
         `\n🚚 **Dostępność:** ${custom ? 'Realizacja na zamówienie (2–48 h)' : 'Gotowy wariant z katalogu (2–24 h)'}`,
         i.url && `🔗 **Podgląd:** ${i.url}`

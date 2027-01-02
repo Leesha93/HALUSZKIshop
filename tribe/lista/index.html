@@ -92,7 +92,7 @@
                                 <span class="text-[#a68d60] text-xs num ml-2">ofert: {{ row.sub.count }}</span>
                             </td>
                             <template v-else>
-                                <td class="px-2 pl-3 py-3 whitespace-nowrap font-bold text-white lg:sticky lg:left-0 lg:z-10 lg:bg-[#221a14]" :title="row.o.dinek">{{ splitVariant(row.o.dinek).name }}<span v-if="!grouped" class="ml-2 inline-block rounded-md px-2 text-xs font-black uppercase text-[#140f0b]" :style="{ background: tag(row.o.dinek).color }">{{ tag(row.o.dinek).label }}</span></td>
+                                <td class="px-2 pl-3 py-3 whitespace-nowrap font-bold text-white lg:sticky lg:left-0 lg:z-10 lg:bg-[#221a14]" :title="row.o.dinek">{{ [splitVariant(row.o.dinek).variant, splitVariant(row.o.dinek).name].filter(Boolean).join(' ') }}</td>
                                 <td class="px-2 py-3 text-right num font-bold text-[#d4a358] whitespace-nowrap">
                                     <form v-if="edit && edit.id === row.o.id" @submit.prevent="savePrice(row.o)" class="flex items-center justify-end gap-1">
                                         <input id="price-input" v-model.number="edit.cena" @keydown.esc="edit = null" type="number" min="1" max="10000000" :aria-label="'Cena ' + row.o.dinek" class="field num !w-28 !py-1 text-right">

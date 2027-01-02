@@ -858,6 +858,8 @@ createApp({
             updateUrl(false);
         };
 
+        const tribeEntry = useTribeEntry();
+
         // --- Koszyk ---
         const koszyk = useKoszyk({ showToast: msg => showToast(msg), formatPrice });
         const addSelectedToCart = () => {
@@ -1007,7 +1009,7 @@ createApp({
             readyPresets, isExactPresetActive, isKastratRequired, isKastratSelected, isKastratActive,
             selectedSex, selectedAge, toggleSex, toggleAge, kastratDiscount, hyphenateName, priceSliderTop,
             calculatedLevel, selectionMutationTotal, displayPrice, mainStats, isMobileSummaryOpen, showPriceFilterModal,
-            selectDino, goHome, setStatMutation, toggleKastrat, applyPreset, resetConfig,
+            selectDino, goHome, ...tribeEntry, setStatMutation, toggleKastrat, applyPreset, resetConfig,
             getStatValue, availableMutations, splitVariant, formatPrice, translateType, translateDLC, getDinoImg, copyOrder, copyLink,
             onSearchInput, resetAllFilters, selectedMutations, bestMatchVariant,
             ...koszyk, addSelectedToCart

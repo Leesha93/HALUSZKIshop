@@ -638,7 +638,7 @@
                                 <div :class="['w-full py-2.5 px-3 rounded-xl text-center text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 border transition-all',
                                               !displayPrice.isCustom ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.15)]' : 'bg-amber-500/15 border-amber-500/30 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.15)]']">
                                     <span :class="['w-2 h-2 rounded-full shrink-0', !displayPrice.isCustom ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400']"></span>
-                                    <span>{{ !displayPrice.isCustom ? 'Gotowy wariant (odbiór 2-12h)' : 'Wariant custom' }}</span>
+                                    <span>{{ !displayPrice.isCustom ? 'Gotowy wariant (odbiór 2–24 h)' : 'Wariant custom (odbiór 2–48 h)' }}</span>
                                 </div>
 
                                 <button @click="addSelectedToCart" 
@@ -692,10 +692,46 @@
                             class="w-11 h-11 rounded-xl border border-[#d4a358]/25 text-white text-2xl leading-none">&times;</button>
                 </div>
 
-                <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3">
+                <!-- Potwierdzenie przed wysłaniem -->
+                <template v-if="cartConfirm && cart.length">
+                    <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3">
+                        <h3 class="text-base font-black text-white">Potwierdź zamówienie</h3>
+                        <div class="text-sm text-[#b89f7a]">Nick: <strong class="text-white break-all">{{ cartNick.trim() }}</strong></div>
+                        <div v-for="item in cart" :key="item.id" class="p-3.5 rounded-2xl bg-[#221a13] border border-[#d4a358]/25">
+                            <div class="font-black text-white break-words">{{ item.ile }}× {{ item.dino }}</div>
+                            <div class="text-xs text-[#b89f7a]">{{ cartItemInfo(item) }}</div>
+                            <div class="flex justify-between items-baseline gap-2 mt-1.5">
+                                <span class="text-xs font-bold" :class="isCustomItem(item) ? 'text-amber-400' : 'text-emerald-400'">{{ isCustomItem(item) ? 'Custom' : 'Gotowy wariant' }}: {{ pickupTime(isCustomItem(item)) }}</span>
+                                <span class="font-black text-[#d4a358] tabular-nums">{{ priceRange(item.min * item.ile, item.sug * item.ile) }}</span>
+                            </div>
+                        </div>
+                        <div class="p-4 rounded-2xl border border-[#d4a358] bg-[#d4a358]/10 text-sm font-bold text-white space-y-2">
+                            <p>📍 {{ PICKUP }}</p>
+                            <p>⏱️ Czas realizacji całego zamówienia: {{ pickupTime(cartCustom) }}.</p>
+                        </div>
+                    </div>
+                    <form @submit.prevent="sendOrder" class="px-5 pt-4 pb-5 space-y-3 border-t border-[#d4a358]/25 bg-[#1a140f]">
+                        <div class="flex justify-between items-baseline gap-3">
+                            <span class="text-xs font-black uppercase tracking-wider text-[#b89f7a]">Suma</span>
+                            <span class="text-2xl font-black text-[#d4a358] tabular-nums text-right">{{ cartTotal }}</span>
+                        </div>
+                        <p v-if="cartError" role="alert" class="text-sm font-bold text-rose-400">{{ cartError }}</p>
+                        <button type="submit" :disabled="cartSending" class="btn-cta-gold w-full py-3.5 rounded-2xl text-base font-black">
+                            {{ cartSending ? 'Wysyłam…' : 'Potwierdzam zamówienie' }}
+                        </button>
+                        <button @click="cartConfirm = false" :disabled="cartSending" type="button" class="w-full py-3 rounded-xl bg-white/5 hover:bg-white/10 text-[#b89f7a] text-sm font-bold">
+                            Wróć do koszyka
+                        </button>
+                        <button v-if="cartError" @click="copyCart" type="button" class="w-full py-3 rounded-xl border border-[#d4a358] text-[#d4a358] text-sm font-bold">
+                            Kopiuj zamówienie na Discord
+                        </button>
+                    </form>
+                </template>
+
+                <div v-show="!cartConfirm" class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3">
                     <div v-if="cartDone" class="p-4 rounded-2xl border text-sm font-bold"
                          :class="cartDone.wyslano ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-amber-500/10 border-amber-500/30 text-amber-300'">
-                        <template v-if="cartDone.wyslano">Zamówienie wysłane. Odezwiemy się na Discordzie.</template>
+                        <template v-if="cartDone.wyslano">Zamówienie wysłane. Odezwiemy się na Discordzie. {{ PICKUP }}</template>
                         <template v-else>Zamówienie zapisane, ale bot nie dostarczył wiadomości. Skopiuj je i wyślij na Discordzie.</template>
                         <button @click="showStatus" type="button" class="block min-h-[44px] underline font-black">Zobacz status</button>
                     </div>
@@ -725,7 +761,7 @@
                     </div>
                 </div>
 
-                <form v-if="cart.length" @submit.prevent="sendOrder" class="px-5 pt-4 pb-5 space-y-3 border-t border-[#d4a358]/25 bg-[#1a140f]">
+                <form v-if="cart.length && !cartConfirm" @submit.prevent="askConfirm" class="px-5 pt-4 pb-5 space-y-3 border-t border-[#d4a358]/25 bg-[#1a140f]">
                     <div class="flex justify-between items-baseline gap-3">
                         <span class="text-xs font-black uppercase tracking-wider text-[#b89f7a]">Suma</span>
                         <span class="text-2xl font-black text-[#d4a358] tabular-nums text-right">{{ cartTotal }}</span>
@@ -736,8 +772,8 @@
                     </label>
                     <input v-model="cartTrap" type="text" name="www" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] w-px h-px">
                     <p v-if="cartError" role="alert" class="text-sm font-bold text-rose-400">{{ cartError }}</p>
-                    <button type="submit" :disabled="cartSending" class="btn-cta-gold w-full py-3.5 rounded-2xl text-base font-black">
-                        {{ cartSending ? 'Wysyłam…' : 'Zamów' }}
+                    <button type="submit" class="btn-cta-gold w-full py-3.5 rounded-2xl text-base font-black">
+                        Zamów
                     </button>
                     <button @click="copyCart" type="button" class="w-full py-3 rounded-xl bg-white/5 hover:bg-white/10 text-[#b89f7a] text-sm font-bold">
                         Kopiuj zamówienie na Discord
@@ -781,6 +817,17 @@
                                 <span :class="k < STATUSY[order.status].krok ? 'text-white font-bold' : 'text-[#a58f70]'">{{ label }}</span>
                             </div>
                         </div>
+                        <template v-if="STATUSY[order.status].krok">
+                            <div v-if="cancelAsk === order.kiedy" class="space-y-2">
+                                <p class="text-sm font-bold text-white">Na pewno anulować to zamówienie?</p>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button @click="cancelOrder(order)" :disabled="cancelBusy" type="button" class="h-11 rounded-xl bg-rose-600 text-white text-sm font-black">{{ cancelBusy ? 'Anuluję…' : 'Tak, anuluj' }}</button>
+                                    <button @click="cancelAsk = ''" :disabled="cancelBusy" type="button" class="h-11 rounded-xl bg-white/5 hover:bg-white/10 text-[#b89f7a] text-sm font-bold">Nie, zostaw</button>
+                                </div>
+                            </div>
+                            <button v-else @click="askCancel(order)" type="button" class="w-full h-11 rounded-xl border border-rose-400/50 text-rose-400 text-sm font-bold">Anuluj zamówienie</button>
+                        </template>
+                        <p v-if="cancelError && cancelError.kiedy === order.kiedy" role="alert" class="text-sm font-bold text-rose-400">{{ cancelError.tekst }}</p>
                     </div>
                 </div>
 
@@ -825,7 +872,7 @@
     <script src="ark_data.js"></script>
     <script src="shop_list_data.js"></script>
     <script src="supabase_data.js?v=3"></script>
-    <script src="koszyk.js?v=6"></script>
+    <script src="koszyk.js?v=7"></script>
     <script src="tribe_entry.js?v=2"></script>
     <script src="app.js?v=14"></script>
 </body>

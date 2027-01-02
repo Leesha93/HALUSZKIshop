@@ -3,11 +3,15 @@
 // Wygląd zamówienia na Discordzie: ten sam dla „Kopiuj zamówienie” przy dino i w koszyku.
 const ORDER_HEADER = '📦 **HALUSZKI SHOP — ZAMÓWIENIE**';
 const ORDER_LINE = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
+// Odbiór i czas realizacji, pokazywane przed wysłaniem zamówienia
+const PICKUP = 'Odbiór u Leesha, Hazu lub Hamiku (Kacper) na mapie Ragnarok.';
+const isCustomItem = i => i.custom ?? i.min !== i.sug;
+const pickupTime = custom => custom ? '2–48 h' : '2–24 h';
 // Wariant spoza listy ma jedną cenę: minimalna z kalkulatora +5%, do pełnych 100 DD, dopłata najwyżej 500 DD.
 const customPrice = min => Math.min(min + 500, Math.round(min * 105 / 10000) * 100);
 
 function orderBlock(i) {
-    const custom = i.custom ?? i.min !== i.sug;
+    const custom = isCustomItem(i);
     const price = `${formatPrice(i.min)} DD`;
     const muts = MAIN_STATS.filter(s => i.mut[s.key]);
     const total = muts.reduce((sum, s) => sum + i.mut[s.key], 0);
@@ -20,7 +24,7 @@ function orderBlock(i) {
         i.wiek && `🐣 **Postać:** ${i.wiek === 'dorosly' ? 'Dorosły' : 'Do wyklucia na miejscu'}`,
         i.kastrat && `✂️ **Kastrat:** TAK${i.kastratWym === undefined ? '' : i.kastratWym ? ' (Wymagany)' : ' (-20% w cenie)'}`,
         muts.length && `\n🛠️ **Konfiguracja mutacji (+${total} pkt):**\n${muts.map(s => `• **${s.label}:** +${i.mut[s.key]} pkt`).join('\n')}`,
-        `\n🚚 **Dostępność:** ${custom ? 'Realizacja na zamówienie' : 'Gotowy wariant z katalogu (2-12h)'}`,
+        `\n🚚 **Dostępność:** ${custom ? 'Realizacja na zamówienie (2–48 h)' : 'Gotowy wariant z katalogu (2–24 h)'}`,
         i.url && `🔗 **Podgląd:** ${i.url}`
     ].filter(Boolean).join('\n');
 }
@@ -55,6 +59,7 @@ function useKoszyk({ showToast, formatPrice }) {
     const cartOpen = ref(false);
     const cartNick = ref('');
     const cartTrap = ref('');
+    const cartConfirm = ref(false);
     const cartSending = ref(false);
     const cartError = ref('');
     const cartDone = ref(null); // { numer, wyslano }
@@ -80,7 +85,10 @@ function useKoszyk({ showToast, formatPrice }) {
         item.kastrat && 'kastrat'
     ].filter(Boolean).join(' · ');
 
-    const changed = () => { cartError.value = ''; cartDone.value = null; };
+    const changed = () => { cartError.value = ''; cartDone.value = null; cartConfirm.value = false; };
+    // Zamknięcie panelu cofa potwierdzenie: po powrocie klient zaczyna od koszyka
+    watch(cartOpen, open => { if (!open) cartConfirm.value = false; });
+    const cartCustom = computed(() => cart.value.some(isCustomItem));
 
     const addToCart = item => {
         changed();
@@ -120,14 +128,21 @@ function useKoszyk({ showToast, formatPrice }) {
             .catch(() => showToast('Błąd kopiowania. Zezwól przeglądarce na dostęp do schowka.'));
     };
 
-    const sendOrder = async () => {
+    // „Zamów” tylko otwiera potwierdzenie; wysyła dopiero „Potwierdzam zamówienie”
+    const askConfirm = () => {
         if (cartSending.value || !cart.value.length) return;
         changed();
-        const nick = cartNick.value.trim();
-        if (nick.length < 2) {
+        if (cartNick.value.trim().length < 2) {
             cartError.value = 'Wpisz swój nick z Discorda.';
             return;
         }
+        cartConfirm.value = true;
+    };
+
+    const sendOrder = async () => {
+        if (cartSending.value || !cart.value.length || !cartConfirm.value) return;
+        cartError.value = '';
+        const nick = cartNick.value.trim();
         cartSending.value = true;
         try {
             const res = await fetch(`${SUPABASE_URL}/functions/v1/zamowienie`, {
@@ -147,6 +162,7 @@ function useKoszyk({ showToast, formatPrice }) {
             const data = await res.json();
             if (!res.ok) throw new Error(data.error);
             cartDone.value = data;
+            cartConfirm.value = false;
             // Gdy bot nie dostarczył wiadomości, koszyk zostaje do skopiowania
             if (data.wyslano) cart.value = [];
         } catch (err) {
@@ -159,6 +175,7 @@ function useKoszyk({ showToast, formatPrice }) {
     };
 
     return {
+        PICKUP, isCustomItem, pickupTime, cartConfirm, cartCustom, askConfirm,
         cart, cartOpen, cartNick, cartTrap, cartSending, cartError, cartDone, cartCount, cartTotal,
         priceRange, cartItemInfo, addToCart, changeQty, removeFromCart, copyCart, sendOrder,
         ...mine, showStatus
@@ -194,6 +211,9 @@ function useMojeZamowienia({ showToast }) {
     const mineOrders = ref([]);
     const mineLoading = ref(false);
     const mineError = ref('');
+    const cancelAsk = ref('');   // data zamówienia, przy którym pytamy „na pewno?”
+    const cancelBusy = ref(false);
+    const cancelError = ref(null); // { kiedy, tekst }
     const codeShown = ref(false);
     const codeInput = ref('');
     const codeError = ref('');
@@ -239,7 +259,35 @@ function useMojeZamowienia({ showToast }) {
         if (stored.length) codes.value = stored;
         codeShown.value = false;
         codeError.value = '';
+        cancelAsk.value = '';
+        cancelError.value = null;
         mineOpen.value = true;
+        loadMine();
+    };
+    const askCancel = order => { cancelAsk.value = order.kiedy; cancelError.value = null; };
+    const cancelOrder = async order => {
+        if (cancelBusy.value) return;
+        cancelBusy.value = true;
+        cancelError.value = null;
+        try {
+            const res = await fetch(`${SUPABASE_URL}/functions/v1/moje-zamowienia`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ kody: codes.value, anuluj: order.kiedy }),
+                signal: AbortSignal.timeout(15000)
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error);
+            order.status = 'anulowane';
+            showToast('Zamówienie anulowane');
+        } catch (e) {
+            cancelError.value = {
+                kiedy: order.kiedy,
+                tekst: e.name === 'Error' && e.message ? e.message : 'Nie udało się anulować. Spróbuj za chwilę.'
+            };
+        }
+        cancelAsk.value = '';
+        cancelBusy.value = false;
         loadMine();
     };
     const copyCode = () => {
@@ -262,6 +310,7 @@ function useMojeZamowienia({ showToast }) {
 
     return {
         STATUSY, mineOpen, mineOrders, mineLoading, mineError, myCode, codeShown, codeInput, codeError,
+        cancelAsk, cancelBusy, cancelError, askCancel, cancelOrder,
         orderCode, openMine, loadMine, copyCode, useCode, orderDate
     };
 }

@@ -226,7 +226,8 @@ Deno.serve(async (req: Request) => {
       const traits = STATS.map((s) => i.mut[s]).filter(Boolean);
       i.minimalna = shop ? (await calculator(shop, i.lvl, i.kastrat, traits))?.min ?? null : null;
     }));
-    await db(`zamowienia?id=eq.${saved.numer}`, { method: "PATCH", body: JSON.stringify({ pozycje: order }) });
+    // status=eq.nowe: klient mógł już anulować, wtedy nie nadpisujemy znacznika anulowania
+    await db(`zamowienia?id=eq.${saved.numer}&status=eq.nowe`, { method: "PATCH", body: JSON.stringify({ pozycje: order }) });
 
     // Nagłówek i suma zostają w treści (widać je w podglądzie powiadomienia na telefonie);
     // przyciski w discord-przycisk zmieniają tylko treść, więc ramki z pozycjami zostają.

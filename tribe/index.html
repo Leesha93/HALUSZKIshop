@@ -9,12 +9,21 @@
     <link rel="icon" type="image/png" href="../ui/raw.png">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="tribe.css">
+    <link rel="stylesheet" href="banner.css">
 </head>
 <body>
+        <header class="banner">
+            <a class="banner-brand" href="../">
+                <img src="../ui/raw.png" alt="Sklepik">
+                <span>
+                    <span class="banner-name">HALUSZKI<b>tribe</b></span>
+                    <span class="banner-sub">Mroczne Zakamarki</span>
+                </span>
+            </a>
+            <h1 class="banner-page">Strefa tribu</h1>
+            <nav class="banner-actions"><a class="banner-link" href="../">Sklepik</a></nav>
+        </header>
     <main class="card">
-        <img src="../ui/raw.png" alt="Haluszki" class="logo">
-        <h1>Strefa tribu</h1>
-
         <section id="view-loading"><p>Sprawdzam logowanie…</p></section>
 
         <section id="view-login" hidden>
@@ -38,7 +47,6 @@
 
         <p id="error" class="error" role="alert" hidden></p>
         <button id="logout" class="link" hidden>Wyloguj</button>
-        <a href="../" class="link">Wróć do sklepiku</a>
     </main>
 
     <script src="supabase-js.min.js"></script>

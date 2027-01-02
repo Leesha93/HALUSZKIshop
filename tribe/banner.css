@@ -1,0 +1,30 @@
+/* Baner stref tribu, wygląd jak w sklepiku */
+.banner {
+    position: sticky; top: 0; z-index: 40; width: 100%; box-sizing: border-box;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 32px;
+    background: rgba(18, 14, 10, .92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(212, 163, 88, .16); box-shadow: 0 4px 24px rgba(0, 0, 0, .35);
+    font-family: 'Outfit', system-ui, sans-serif;
+}
+.banner-brand { display: flex; align-items: center; gap: 16px; text-decoration: none; line-height: 1; text-align: left; }
+.banner-brand img { height: 80px; width: auto; filter: drop-shadow(0 0 12px rgba(212, 163, 88, .35)); }
+.banner-name { display: block; font-size: 30px; font-weight: 900; letter-spacing: -.025em; color: #fff; }
+.banner-name b { font-weight: 900; color: #d4a358; }
+.banner-sub { display: block; margin-top: 6px; font-size: 12px; font-weight: 900; letter-spacing: .25em; text-transform: uppercase; color: #b89f7a; }
+.banner-page {
+    margin: 0; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; text-transform: uppercase;
+    color: #d4a358; background: rgba(212, 163, 88, .15); border: 1px solid rgba(212, 163, 88, .3);
+}
+.banner-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.banner-link {
+    padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 700; text-decoration: none;
+    color: #d4a358; background: rgba(212, 163, 88, .15); border: 1px solid #d4a358;
+}
+.banner-link:hover { background: rgba(212, 163, 88, .3); }
+@media (max-width: 639px) {
+    .banner { position: static; padding: 10px 12px; }
+    .banner-brand { gap: 8px; }
+    .banner-brand img { height: 44px; }
+    .banner-name { font-size: 18px; }
+    .banner-sub { font-size: 10px; letter-spacing: .12em; margin-top: 4px; }
+}

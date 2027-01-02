@@ -22,28 +22,23 @@
     <script src="ark_ocr.js"></script>
 
     <link rel="stylesheet" href="../app.css">
+    <link rel="stylesheet" href="../banner.css">
 </head>
 <body class="custom-scrollbar">
     <p id="boot" class="p-8 text-center text-[#a68d60]">Wczytuję…</p>
     <div id="app" v-cloak class="min-h-screen flex flex-col">
         
         <!-- NAGŁÓWEK GŁÓWNY -->
-        <header class="glass sticky top-0 z-40 border-b border-[#d4a358]/20 px-4 py-3 sm:px-8">
-            <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#d4a358] to-[#b8863b] flex items-center justify-center shadow-[0_0_15px_rgba(212,163,88,0.3)]">
-                        <app-icon name="dna" class="w-6 h-6 text-[#14100c]"></app-icon>
-                    </div>
-                    <div>
-                        <h1 class="text-xl font-black tracking-tight uppercase text-white flex items-center gap-2">
-                            <span>Haluszki & MZ</span>
-                            <span class="text-xs px-2 py-0.5 rounded-full bg-[#d4a358]/20 text-[#d4a358] border border-[#d4a358]/30 font-semibold tracking-normal">Łącznik Dino</span>
-                        </h1>
-                        <p class="text-[11px] text-[#a68d60] font-medium tracking-wide">Wspólny dla całego tribu • odczyt zrzutów, łączenie i ceny</p>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <header class="banner">
+            <a class="banner-brand" href="../../">
+                <img src="../../ui/raw.png" alt="Sklepik">
+                <span>
+                    <span class="banner-name">HALUSZKI<b>tribe</b></span>
+                    <span class="banner-sub">Mroczne Zakamarki</span>
+                </span>
+            </a>
+            <h1 class="banner-page">Łącznik Dino</h1>
+                <div class="banner-actions">
                     <button @click="triggerPasteOrUpload" class="btn-gold px-4 py-2 rounded-xl text-xs flex items-center gap-2 cursor-pointer shadow-md">
                         <app-icon name="clipboard-paste" class="w-4 h-4"></app-icon>
                         <span>Wklej screen (Ctrl+V)</span>
@@ -68,7 +63,6 @@
                         <app-icon name="trash-2" class="w-4 h-4"></app-icon>
                     </button>
                 </div>
-            </div>
         </header>
 
         <!-- UKRYTY INPUT DLA PLIKÓW SCREENA -->
@@ -78,7 +72,7 @@
         <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col lg:flex-row gap-6 items-start">
 
             <!-- LEWY PANEL: LISTA DODANYCH GATUNKÓW -->
-            <aside class="w-full lg:w-72 xl:w-80 shrink-0 flex flex-col gap-4 sticky top-20 z-30">
+            <aside class="w-full lg:w-72 xl:w-80 shrink-0 flex flex-col gap-4 lg:sticky lg:top-[121px] z-30">
                 <div class="glass rounded-3xl p-5 border border-[#d4a358]/20 flex flex-col gap-4 shadow-xl">
                     
                     <div class="flex items-center justify-between pb-3 border-b border-[#d4a358]/15">

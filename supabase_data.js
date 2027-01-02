@@ -32,7 +32,6 @@ function mapOffer(row) {
     });
     offer.KASTRAT = flag(row.kastrat, 'KASTRAT');
     offer.DLC = text(row.dlc);
-    offer.SPECIES_PRICE = text(row.gatunki?.cena_bazowa);
     offer.NOWOSC = flag(row.nowosc, 'X');
     offer['SIODLO MAX'] = flag(row.siodlo_max, 'X');
     return offer;
@@ -42,7 +41,7 @@ function mapOffer(row) {
 async function fetchOffers(timeoutMs = 4000) {
     if (!SUPABASE_KEY) return null;
     try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/oferty?select=*,gatunki(cena_bazowa)&order=id`, {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/oferty?select=*&order=id`, {
             headers: { apikey: SUPABASE_KEY },
             signal: AbortSignal.timeout(timeoutMs)
         });

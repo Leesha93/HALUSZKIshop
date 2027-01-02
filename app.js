@@ -169,12 +169,6 @@ const hyphenateName = (name) => {
     }).join(' ');
 };
 
-// "REX-S" -> "REX · S" (w koszyku i zamówieniach)
-const prettyName = (dino) => {
-    const { name, label } = splitVariant(dino);
-    return label ? `${name} · ${label}` : name;
-};
-
 // =========================================================
 // APLIKACJA VUE 3
 // =========================================================
@@ -299,7 +293,6 @@ createApp({
                 const q = searchQuery.value.trim().toLowerCase();
                 list = list.filter(d => 
                     d.name.toLowerCase().includes(q) || 
-                    `${splitVariant(d.name).name} ${splitVariant(d.name).variant}`.toLowerCase().includes(q) ||
                     translateType(d.typ).toLowerCase().includes(q) ||
                     (d.dlc && d.dlc.toLowerCase().includes(q))
                 );
@@ -329,7 +322,7 @@ createApp({
             } else if (sortBy.value === 'price_desc') {
                 list.sort((a, b) => (b.maxBasePrice || 0) - (a.maxBasePrice || 0));
             } else {
-                list.sort((a, b) => compareDino(a.name, b.name));
+                list.sort((a, b) => a.name.localeCompare(b.name));
             }
 
             return list;
@@ -445,9 +438,6 @@ createApp({
         // --- Logika kalkulacji cen ---
         const pricingInfo = computed(() => {
             if (!selectedDino.value) return { baseSpeciesPrice: 10000, multiplier: 1 };
-            // Cena bazowa wariantu ze słownika w bazie; zgadywanie po nazwie zostaje dla kopii zapasowej
-            const own = parseInt(selectedDino.value.variants[0].SPECIES_PRICE);
-            if (own) return { baseSpeciesPrice: own, multiplier: own / 10000 };
             const fullName = selectedDinoName.value.toUpperCase();
             let species = "";
             let variant = "";
@@ -1020,7 +1010,7 @@ createApp({
             selectedSex, selectedAge, toggleSex, toggleAge, kastratDiscount, hyphenateName, priceSliderTop,
             calculatedLevel, selectionMutationTotal, displayPrice, mainStats, isMobileSummaryOpen, showPriceFilterModal,
             selectDino, goHome, setStatMutation, toggleKastrat, applyPreset, resetConfig,
-            getStatValue, availableMutations, splitVariant, prettyName, formatPrice, translateType, translateDLC, getDinoImg, copyOrder, copyLink,
+            getStatValue, availableMutations, splitVariant, formatPrice, translateType, translateDLC, getDinoImg, copyOrder, copyLink,
             onSearchInput, resetAllFilters, selectedMutations, bestMatchVariant,
             ...koszyk, addSelectedToCart
         };

@@ -283,7 +283,7 @@ body {
 
 .dino-name { container-type: inline-size; }
 /* Ten sam rozmiar nazwy na każdej karcie: zależy tylko od szerokości karty, nie od długości nazwy */
-.fit-name { font-size: min(14px, calc((100cqw - 10px) / 9.45)); overflow-wrap: anywhere; }
+.fit-name { font-size: min(15px, calc((100cqw - 10px) / 9.45)); overflow-wrap: anywhere; }
 
 /* Przytrzymanie logo nie może otwierać menu telefonu ani zaznaczać napisu */
 .brand-logo { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }

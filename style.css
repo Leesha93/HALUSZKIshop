@@ -287,3 +287,12 @@ body {
 
 /* Przytrzymanie logo nie może otwierać menu telefonu ani zaznaczać napisu */
 .brand-logo { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+
+/* Uchwyt do poszerzania paneli z prawej (tylko komputer i tablet) */
+.panel-grip { display: none; }
+@media (min-width: 640px) {
+    aside[role="dialog"] { max-width: calc(100vw - 40px); }
+    .panel-grip { display: flex; align-items: center; justify-content: center; position: absolute; top: 0; bottom: 0; left: -11px; width: 22px; cursor: ew-resize; touch-action: none; z-index: 10; }
+    .panel-grip span { width: 8px; height: 72px; border-radius: 4px; background: #d4a358; }
+    .panel-grip:hover span, .panel-grip:focus-visible span { height: 120px; background: #f0c57a; }
+}

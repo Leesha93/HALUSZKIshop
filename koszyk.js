@@ -3,8 +3,13 @@
 // Wygląd zamówienia na Discordzie: ten sam dla „Kopiuj zamówienie” przy dino i w koszyku.
 const ORDER_HEADER = '📦 **HALUSZKI SHOP — ZAMÓWIENIE**';
 const ORDER_LINE = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
-// Odbiór i czas realizacji, pokazywane przed wysłaniem zamówienia
-const PICKUP = 'Odbiór u Leesha, Hazu lub Hamiku (Kacper) na mapie Ragnarok.';
+// Czas realizacji, pokazywany przed wysłaniem zamówienia i po nim
+// Profile na Discordzie osób wydających zamówienia
+const PICKUP_PEOPLE = [
+    { nazwa: 'Leesha', id: '424334279770636300' },
+    { nazwa: 'Hazu', id: '356876765756391425' },
+    { nazwa: 'HaMiku (Kacpeu)', id: '568480052790951937' }
+];
 const isCustomItem = i => i.custom ?? i.min !== i.sug;
 const pickupTime = custom => custom ? '2–48 h' : '2–24 h';
 // Wariant spoza listy ma jedną cenę: minimalna z kalkulatora +5%, do pełnych 100 DD, dopłata najwyżej 500 DD.
@@ -57,6 +62,19 @@ function useKoszyk({ showToast, formatPrice }) {
     };
     const cart = ref(load());
     const cartOpen = ref(false);
+    // Szerokość obu paneli na komputerze: przeciągana za lewą krawędź i zapamiętywana
+    const PANEL = 'haluszki-panel';
+    const clampPanel = w => Math.round(Math.max(420, Math.min(w, window.innerWidth - 80)));
+    const panelWidth = ref(560);
+    try { panelWidth.value = Number(localStorage.getItem(PANEL)) || 560; } catch (e) { /* tryb prywatny */ }
+    const setPanel = w => {
+        panelWidth.value = clampPanel(w);
+        try { localStorage.setItem(PANEL, panelWidth.value); } catch (e) { /* tryb prywatny */ }
+    };
+    let dragging = false;
+    const gripDown = e => { dragging = true; e.target.setPointerCapture?.(e.pointerId); e.preventDefault(); };
+    const gripMove = e => { if (dragging) setPanel(document.documentElement.clientWidth - e.clientX); };
+    const gripUp = () => { dragging = false; };
     const cartNick = ref('');
     const cartTrap = ref('');
     const cartConfirm = ref(false);
@@ -79,7 +97,9 @@ function useKoszyk({ showToast, formatPrice }) {
         try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* tryb prywatny */ }
     }, { deep: true });
     const mine = useMojeZamowienia({ showToast });
-    window.addEventListener('keydown', e => { if (e.key === 'Escape') cartOpen.value = mine.mineOpen.value = false; });
+    window.addEventListener('keydown', e => { if (e.key !== 'Escape') return;
+        if (cartDone.value) cartDone.value = null;
+        else cartOpen.value = mine.mineOpen.value = false; });
     const showStatus = () => { cartOpen.value = false; mine.openMine(); };
 
     const cartCount = computed(() => cart.value.reduce((s, i) => s + i.ile, 0));
@@ -173,7 +193,7 @@ function useKoszyk({ showToast, formatPrice }) {
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error);
-            cartDone.value = data;
+            cartDone.value = { ...data, custom: cartCustom.value };
             cartConfirm.value = false;
             // Gdy bot nie dostarczył wiadomości, koszyk zostaje do skopiowania
             if (data.wyslano) cart.value = [];
@@ -187,8 +207,8 @@ function useKoszyk({ showToast, formatPrice }) {
     };
 
     return {
-        PICKUP, isCustomItem, pickupTime, cartConfirm, cartCustom, askConfirm, nickInput, nickError,
-        cart, cartOpen, cartNick, cartTrap, cartSending, cartError, cartDone, cartCount, cartTotal,
+        PICKUP_PEOPLE, isCustomItem, pickupTime, cartConfirm, cartCustom, askConfirm, nickInput, nickError,
+        cart, cartOpen, panelWidth, setPanel, gripDown, gripMove, gripUp, cartNick, cartTrap, cartSending, cartError, cartDone, cartCount, cartTotal,
         priceRange, cartItemInfo, addToCart, changeQty, removeFromCart, copyCart, sendOrder,
         ...mine, showStatus
     };

@@ -130,6 +130,20 @@
         return best[0];
     }
 
+    // Początek konkretnego wiersza, gdy leży przed wspólnym początkiem kolumny. Przyjmujemy go tylko,
+    // jeśli od niego do kolumny biegną cyfry bez większej przerwy i bez ikony po drodze.
+    function rowStart(M, yc, h, own, column) {
+        if (own == null || own - 1 >= column || column - own > h * 3.5) return column;
+        const y0 = Math.max(0, Math.round(yc - h * 0.95)), y1 = Math.min(M.H - 1, Math.round(yc + h * 0.95));
+        let end = null;
+        for (const s of segments(M, own - 1, Math.min(M.W, Math.round(column + h * 2)), y0, y1, h)) {
+            if (s.tall || (end != null && s.x0 - end > h * 0.9)) return column;
+            end = s.x1;
+            if (end >= column) break;
+        }
+        return end != null && end >= column - h * 0.9 ? own - 1 : column;
+    }
+
     // Skanuje wiersz od lewej: pomija ramkę i ikonę (wysokie segmenty), zwraca pierwszą cyfrę.
     function findNumStart(M, yc, h, from, to, afterIcon) {
         const y0 = Math.max(0, Math.round(yc - h * 0.95)), y1 = Math.min(M.H - 1, Math.round(yc + h * 0.95));
@@ -446,14 +460,18 @@
         ];
         for (const g of groups) {
             // początek liczb jest wspólny dla całej kolumny - głosowanie medianą po wierszach
-            const starts = g.keys.map((_, i) => rowsY[i] == null ? null : findNumStart(M, rowsY[i], h, g.from, g.to, g.afterIcon)).filter(v => v != null);
+            const own = g.keys.map((_, i) => rowsY[i] == null ? null : findNumStart(M, rowsY[i], h, g.from, g.to, g.afterIcon));
+            const starts = own.filter(v => v != null);
             if (!starts.length) { warnings.push('Nie znaleziono kolumny liczb'); continue; }
             const xStart = columnStart(starts, h) - 1;
             for (let i = 0; i < g.keys.length; i++) {
                 const key = g.keys[i];
                 const yc = rowsY[i];
                 if (yc == null) continue;
-                const clusters = cellClusters(M, yc, h, xStart, g.to);
+                // w panelu kompaktowym liczby są wyśrodkowane, więc szerszy wiersz ("138 /255/ 0")
+                // zaczyna się wcześniej niż reszta kolumny - inaczej ginie pierwsza cyfra
+                const start = layout === 'compact' ? rowStart(M, yc, h, own[i], xStart) : xStart;
+                const clusters = cellClusters(M, yc, h, start, g.to);
                 const reads = clusters.map(c => readCluster(M, c, templates));
                 cells.push({ key, raw: reads.map(r => r.text).join(' '), dist: Math.max(0, ...reads.map(r => r.dist)) });
                 const nums = reads.filter(r => r.text).map(r => parseInt(r.text, 10));

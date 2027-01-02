@@ -35,6 +35,7 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=5">
+    <link rel="stylesheet" href="tribe/banner.css?v=2">
 </head>
 <body class="antialiased selection:bg-[#d4a358] selection:text-[#110e0a]">
     <div id="app" v-cloak class="min-h-screen flex flex-col relative pb-24 xl:pb-10">
@@ -81,13 +82,12 @@
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                         Waluta: <span class="text-[#d4a358] font-black">DD (dodolce)</span>
                     </div>
-                    <button @click="openMine" type="button" aria-label="Moje zamówienia"
-                            class="shrink-0 h-11 min-w-[44px] px-2.5 lg:px-4 rounded-xl border border-[#d4a358] bg-[#d4a358]/15 hover:bg-[#d4a358]/30 text-[#d4a358] text-sm font-black transition-all flex items-center justify-center">
-                        <svg class="w-5 h-5 lg:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>
+                    <button @click="openMine" type="button" aria-label="Moje zamówienia" class="banner-btn shrink-0">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>
                         <span class="hidden lg:inline">Moje zamówienia</span>
                     </button>
-                    <button @click="cartOpen = true" type="button"
-                            class="shrink-0 h-11 px-3 sm:px-4 rounded-xl border border-[#d4a358] bg-[#d4a358]/15 hover:bg-[#d4a358]/30 text-[#d4a358] text-sm font-black transition-all">
+                    <button @click="cartOpen = true" type="button" class="banner-btn gold shrink-0">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57L22 7H5.12"/></svg>
                         Koszyk ({{ cartCount }})
                     </button>
                 </div>

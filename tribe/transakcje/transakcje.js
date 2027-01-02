@@ -6,9 +6,9 @@ const MUT_KEYS = ['HP', 'DMG', 'STAM', 'WH', 'OX', 'FOOD'];
 const dateFmt = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', day: '2-digit', month: '2-digit', year: 'numeric' });
 const monthFmt = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', month: 'long', year: 'numeric' });
 
-// Anulowane i przygotowane są zapisane przy pierwszej pozycji, status w bazie zostaje 'nowe'
+// Przygotowane są zapisane tylko przy pierwszej pozycji, status w bazie zostaje 'nowe'
 const stateOf = order => order.status === 'zrealizowane' ? 'zrealizowane'
-    : order.pozycje[0]?.anulowal ? 'anulowane'
+    : order.status === 'anulowane' ? 'anulowane'
     : order.pozycje[0]?.przygotowal ? 'przygotowane' : 'nowe';
 
 function prepare(order) {

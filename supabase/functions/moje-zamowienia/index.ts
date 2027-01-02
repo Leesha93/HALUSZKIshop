@@ -27,18 +27,19 @@ Deno.serve(async (req: Request) => {
     const hashes = await Promise.all(kody.map(sha));
     const key = env("SUPABASE_SERVICE_ROLE_KEY");
     const res = await fetch(
-      `${env("SUPABASE_URL")}/rest/v1/zamowienia?select=status,utworzono,pozycje,suma_min,suma_max&kod_skrot=in.(${hashes.join(",")})&order=utworzono.desc&limit=50`,
+      `${env("SUPABASE_URL")}/rest/v1/zamowienia?select=status,utworzono,anulowano,pozycje,suma_min,suma_max&kod_skrot=in.(${hashes.join(",")})&order=utworzono.desc&limit=50`,
       { headers: { apikey: key, Authorization: `Bearer ${key}` } },
     );
     if (!res.ok) throw new Error(`baza ${res.status}: ${await res.text()}`);
-    const limit = Date.now() - 14 * 24 * 3600 * 1000;
+    const dni = (n: number) => Date.now() - n * 24 * 3600 * 1000;
     const orders = ((await res.json()) as Row[])
-      // Niezrealizowane starsze niż 14 dni czekają tylko na skasowanie
-      .filter((o) => o.status === "zrealizowane" || Date.parse(o.utworzono) > limit)
+      // Niezrealizowane starsze niż 14 dni i anulowane ponad 48 godzin temu czekają tylko na skasowanie
+      .filter((o) => o.status === "zrealizowane" ||
+        (o.status === "anulowane" ? Date.parse(o.anulowano) > dni(2) : Date.parse(o.utworzono) > dni(14)))
       .map((o) => ({
         kiedy: o.utworzono,
         status: o.status === "zrealizowane" ? "zrealizowane"
-          : o.pozycje[0]?.anulowal ? "anulowane"
+          : o.status === "anulowane" ? "anulowane"
           : o.pozycje[0]?.przygotowal ? "przygotowane" : "wyslane",
         min: o.suma_min,
         max: o.suma_max,

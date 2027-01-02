@@ -1,7 +1,7 @@
 // Przyciski „Przygotowane”, „Zrealizowane” i „Anuluj zamówienie” pod privem bota.
 // Każde z nich powiadamia resztę tribu; na stałe w bazie zostaje dopiero zrealizowane.
 // Po zrealizowaniu i anulowaniu bot gasi też przyciski pod wcześniejszymi privami o tym zamówieniu.
-// Anulowane ma status 'nowe' i pozycje[0].anulowal, więc znika samo po 14 dniach jak niezrealizowane.
+// Anulujący trafia do pozycje[0].anulowal; baza sama ustawia status „anulowane” i kasuje wpis po 48 godzinach.
 // Obsługuje też komendy „Dodaj zamówienie” (pod wiadomością) i /z: czytają kod HZ1 ze skopiowanego
 // zamówienia i przekazują je do funkcji `zamowienie`.
 // Discord wywołuje tę funkcję (verify_jwt = false),

@@ -170,3 +170,30 @@ begin
     values (p_nick, p_pozycje, p_suma_min, p_suma_max, p_ip, p_odcisk) returning id into v_id;
     return query select v_id, null::text, false;
 end $$;
+
+-- Anulowane to osobny status i znika po 48 godzinach od anulowania (także wpisy ręczne).
+-- Kto anulował nadal siedzi w pozycje[0].anulowal; status i godzinę pilnuje wyzwalacz,
+-- więc bot, ustaw_status i dodaj_zamowienie_reczne nie muszą o nich pamiętać.
+alter table public.zamowienia drop constraint zamowienia_status_check,
+    add constraint zamowienia_status_check check (status in ('nowe', 'zrealizowane', 'anulowane')),
+    add column anulowano timestamptz;
+
+create function private.oznacz_anulowane()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+    if new.status = 'nowe' and new.pozycje->0 ? 'anulowal' then new.status := 'anulowane'; end if;
+    if new.status <> 'anulowane' then new.anulowano := null;
+    elsif tg_op = 'UPDATE' and old.status = 'anulowane' then new.anulowano := old.anulowano;
+    else new.anulowano := now();
+    end if;
+    return new;
+end $$;
+create trigger zamowienia_anulowane before insert or update on public.zamowienia
+    for each row execute function private.oznacz_anulowane();
+
+-- Już anulowane: 48 godzin liczy się od teraz, bo godziny anulowania nie zapisywaliśmy.
+update public.zamowienia set status = status where status = 'nowe' and pozycje->0 ? 'anulowal';
+
+create extension if not exists pg_cron with schema pg_catalog;
+select cron.schedule('usun-anulowane', '*/10 * * * *',
+    $$delete from public.zamowienia where status = 'anulowane' and anulowano < now() - interval '48 hours'$$);

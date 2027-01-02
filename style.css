@@ -280,3 +280,6 @@ body {
 /* Kolorowy pasek wariantu (kolor z supabase_data.js) */
 .variant-pill { display: inline-block; max-width: 100%; color: var(--v); background: color-mix(in srgb, var(--v) 15%, transparent); border-radius: 14px; padding: 2px 7px; overflow-wrap: anywhere; word-spacing: .15em; }
 .variant-pill > span { display: inline-block; }
+
+/* Przytrzymanie logo nie może otwierać menu telefonu ani zaznaczać napisu */
+.brand-logo { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }

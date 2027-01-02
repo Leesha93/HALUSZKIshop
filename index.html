@@ -34,7 +34,7 @@
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=6">
+    <link rel="stylesheet" href="style.css?v=7">
     <link rel="stylesheet" href="tribe/banner.css?v=3">
 </head>
 <body class="antialiased selection:bg-[#d4a358] selection:text-[#110e0a]">
@@ -47,7 +47,9 @@
             <div class="w-full flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 sm:gap-x-4 gap-y-2.5">
                 
                 <!-- Logo & Brand (Enlarged) -->
-                <div class="flex items-center gap-2 sm:gap-4 cursor-pointer shrink-0 group" @click="goHome">
+                <div class="flex items-center gap-2 sm:gap-4 cursor-pointer shrink-0 group brand-logo" @click="logoClick(goHome)"
+                     @pointerdown="logoPress" @pointermove="logoMove" @pointerup="logoRelease"
+                     @pointerleave="logoRelease" @pointercancel="logoRelease" @contextmenu.prevent @dragstart.prevent>
                     <img src="ui/raw.png" alt="Haluszki Shop Logo" class="h-11 sm:h-16 md:h-20 w-auto object-contain logo-glow group-hover:scale-105 transition-transform duration-300">
                     <div class="flex flex-col leading-none">
                         <span class="font-black text-lg sm:text-2xl md:text-3xl tracking-tight text-white flex items-center gap-1.5 group-hover:text-[#d4a358] transition-colors">
@@ -90,6 +92,10 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57L22 7H5.12"/></svg>
                         Koszyk ({{ cartCount }})
                     </button>
+                    <a v-if="tribeMember" href="tribe/" aria-label="Strefa tribu" class="banner-btn home shrink-0">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+                        <span class="hidden lg:inline">Strefa tribu</span>
+                    </a>
                 </div>
             </div>
         </header>
@@ -820,6 +826,7 @@
     <script src="shop_list_data.js"></script>
     <script src="supabase_data.js?v=3"></script>
     <script src="koszyk.js?v=6"></script>
-    <script src="app.js?v=12"></script>
+    <script src="tribe_entry.js?v=1"></script>
+    <script src="app.js?v=13"></script>
 </body>
 </html>

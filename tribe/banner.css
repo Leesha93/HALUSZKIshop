@@ -15,7 +15,7 @@
     margin: 0; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; text-transform: uppercase;
     color: #d4a358; background: rgba(212, 163, 88, .15); border: 1px solid rgba(212, 163, 88, .3);
 }
-.banner-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.banner-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
 /* Przyciski w banerach (także w sklepiku), wygląd jak w łączniku.
    Selektor z nazwą znacznika, żeby reset Tailwinda nie zdejmował tła. */
 a.banner-btn, button.banner-btn {
@@ -28,10 +28,14 @@ a.banner-btn.gold, button.banner-btn.gold {
     padding-left: 16px; padding-right: 16px; font-weight: 700; color: #14100c; border-color: transparent;
     background: linear-gradient(135deg, #d4a358 0%, #b8863b 100%);
 }
-button.banner-btn.gold:hover { filter: brightness(1.08); box-shadow: 0 0 20px rgba(212, 163, 88, .35); }
+a.banner-btn.gold:hover, button.banner-btn.gold:hover { color: #14100c; border-color: transparent; background: linear-gradient(135deg, #d4a358 0%, #b8863b 100%); filter: brightness(1.08); box-shadow: 0 0 20px rgba(212, 163, 88, .35); }
+/* Sklepik odsunięty od przycisków stref; Strefa tribu na końcu, w złotej ramce */
+.banner-actions a.banner-btn.shop { margin-right: 28px; }
+a.banner-btn.home, a.banner-btn.home:hover { border-color: #d4a358; box-shadow: 0 0 0 1px #d4a358; }
 .banner-btn svg { width: 16px; height: 16px; flex: none; }
 @media (max-width: 639px) {
     a.banner-btn, button.banner-btn { min-height: 44px; min-width: 44px; }
+    .banner-actions a.banner-btn.shop { margin-right: 12px; }
     .banner { position: static; padding: 10px 12px; }
     .banner-brand { gap: 8px; }
     .banner-brand img { height: 44px; }

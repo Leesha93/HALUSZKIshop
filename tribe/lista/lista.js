@@ -22,6 +22,7 @@ function startApp(me, speciesRows, offerRows) {
     createApp({
         setup() {
             const isAdmin = me.rola === 'admin';
+            const canEdit = me.rola !== 'gosc';
             const species = ref(speciesRows);
             const offers = ref(offerRows);
             const tab = ref('sklepik');
@@ -319,7 +320,7 @@ function startApp(me, speciesRows, offerRows) {
 
             // Połączenie przysłane z łącznika przyciskiem „Do sklepiku”
             const sent = sessionStorage.getItem('haluszki_do_sklepiku');
-            if (sent) {
+            if (sent && canEdit) {
                 sessionStorage.removeItem('haluszki_do_sklepiku');
                 const { cena, ...d } = JSON.parse(sent);
                 offerFromDino(d, cena);
@@ -348,7 +349,7 @@ function startApp(me, speciesRows, offerRows) {
             };
 
             return {
-                STAT_KEYS, level, isAdmin, tab, search, busy, message, shownSpecies, speciesNames, variantsOf,
+                STAT_KEYS, level, isAdmin, canEdit, tab, search, busy, message, shownSpecies, speciesNames, variantsOf,
                 OFFER_TYPES, DLC_NAMES, VARIANTS, splitVariant, tag, formVariants, pickVariant, pickSpecies, offers, shownOffers, filters, grouped, sort, sortBy, dlcNames, filtering, clearFilters, offerRowsShown, isOpen, toggleGroup, allOpen, toggleAll, edit, editPrice, savePrice, copyOffer, offerForm, openOffer, offerFromDino, minOf, pending, mustNeuter, tooCheap, priceText, price, priceRound, pickPrice, setPriceRound, adjustPrice, saveOffer, removeOffer, baseSaddle,
                 speciesForm, openSpecies, saveSpecies, removeSpecies, icons, knownIcon
             };

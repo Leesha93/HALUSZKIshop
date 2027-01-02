@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="../../ui/raw.png">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../app.css">
-    <link rel="stylesheet" href="../banner.css?v=4">
+    <link rel="stylesheet" href="../banner.css?v=5">
     <link rel="stylesheet" href="transakcje.css">
 </head>
 <body class="custom-scrollbar">
@@ -43,7 +43,7 @@
                 <option value="anulowane">Anulowane</option>
             </select>
             <select id="month" aria-label="Miesiąc"><option value="">Każdy miesiąc</option></select>
-            <button id="add" type="button" class="btn btn-gold">Dodaj zamówienie</button>
+            <button id="add" type="button" class="btn btn-gold edit-only">Dodaj zamówienie</button>
         </div>
         <p id="summary" role="status"></p>
         <p id="error" class="error" role="alert"></p>
@@ -83,7 +83,7 @@
 
     <script src="../supabase-js.min.js"></script>
     <script src="../../supabase_data.js"></script>
-    <script src="../common.js"></script>
-    <script src="transakcje.js"></script>
+    <script src="../common.js?v=2"></script>
+    <script src="transakcje.js?v=2"></script>
 </body>
 </html>

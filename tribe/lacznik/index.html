@@ -17,12 +17,12 @@
     <!-- Dane i silnik OCR ARK -->
     <script src="../supabase-js.min.js"></script>
     <script src="../../supabase_data.js"></script>
-    <script src="../common.js"></script>
+    <script src="../common.js?v=2"></script>
     <script src="ark_digits.js"></script>
     <script src="ark_ocr.js"></script>
 
     <link rel="stylesheet" href="../app.css">
-    <link rel="stylesheet" href="../banner.css?v=4">
+    <link rel="stylesheet" href="../banner.css?v=5">
 </head>
 <body class="custom-scrollbar">
     <p id="boot" class="p-8 text-center text-[#a68d60]">Wczytuję…</p>
@@ -67,7 +67,7 @@
                     </div>
 
                     <!-- Przycisk utworzenia nowego gatunku -->
-                    <button @click="openNewSpeciesModal" class="btn-gold w-full py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md">
+                    <button @click="openNewSpeciesModal" class="edit-only btn-gold w-full py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md">
                         <app-icon name="folder-plus" class="w-4 h-4"></app-icon>
                         <span>Nowy gatunek</span>
                     </button>
@@ -118,7 +118,7 @@
             <section class="flex-1 w-full min-w-0 flex flex-col gap-6">
 
                 <!-- PASEK WKLEJANIA / DRAG & DROP -->
-                <div class="flex flex-col md:flex-row items-stretch gap-3">
+                <div class="edit-only flex flex-col md:flex-row items-stretch gap-3">
                     <div 
                         @dragover.prevent="isDragging = true"
                         @dragleave.prevent="isDragging = false"
@@ -163,7 +163,7 @@
                     <p class="text-xs text-[#a68d60] leading-relaxed mb-6 max-w-md">
                         Wklej swój pierwszy zrzut ekranu za pomocą <kbd class="px-2 py-0.5 rounded bg-black/50 border border-[#d4a358]/30 text-[#d4a358] font-mono text-[11px]">Ctrl+V</kbd> lub utwórz gatunek w lewym panelu, aby rozpocząć zbieranie statystyk i wyliczanie najlepszego potomka.
                     </p>
-                    <div class="flex items-center gap-3">
+                    <div class="edit-only flex items-center gap-3">
                         <button @click="triggerPasteOrUpload" class="btn-gold px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 cursor-pointer shadow-lg">
                             <app-icon name="clipboard-paste" class="w-4 h-4"></app-icon>
                             <span>Wklej pierwszy screen</span>
@@ -202,7 +202,7 @@
                         </div>
 
                         <!-- Przyciski akcji dla gatunku -->
-                        <div class="flex items-center gap-2 flex-wrap">
+                        <div class="edit-only flex items-center gap-2 flex-wrap">
                             <button @click="openManualAddForActiveGroup" class="btn-gold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
                                 <app-icon name="plus" class="w-4 h-4"></app-icon>
                                 <span>Dodaj osobnika</span>
@@ -297,10 +297,10 @@
                                     <!-- Przyciski akcji -->
                                     <td class="py-2.5 px-3 text-center">
                                         <div class="flex items-center justify-center gap-1">
-                                            <button @click="editSpecimen(specimen)" title="Edytuj" class="p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white transition-colors cursor-pointer">
+                                            <button @click="editSpecimen(specimen)" title="Edytuj" class="edit-only p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white transition-colors cursor-pointer">
                                                 <app-icon name="pencil" class="w-3.5 h-3.5"></app-icon>
                                             </button>
-                                            <button @click="deleteSpecimen(activeGroup, specimen)" title="Usuń" class="p-1.5 rounded-lg hover:bg-red-500/20 text-red-400/70 hover:text-red-400 transition-colors cursor-pointer">
+                                            <button @click="deleteSpecimen(activeGroup, specimen)" title="Usuń" class="edit-only p-1.5 rounded-lg hover:bg-red-500/20 text-red-400/70 hover:text-red-400 transition-colors cursor-pointer">
                                                 <app-icon name="trash" class="w-3.5 h-3.5"></app-icon>
                                             </button>
                                         </div>
@@ -416,7 +416,7 @@
                                 </button>
                             </div>
                             <div class="w-full flex flex-wrap justify-end gap-3">
-                                <button @click="sendToShop(activeGroup)" :disabled="priceStatus !== 'ok'" class="btn-secondary px-5 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto" title="Otwiera gotową ofertę do sprawdzenia i zapisania w sklepiku">
+                                <button @click="sendToShop(activeGroup)" :disabled="priceStatus !== 'ok'" class="edit-only btn-secondary px-5 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto" title="Otwiera gotową ofertę do sprawdzenia i zapisania w sklepiku">
                                     <app-icon name="store" class="w-4 h-4"></app-icon>
                                     <span>Do sklepiku</span>
                                 </button>
@@ -996,6 +996,7 @@
 
                 // Obsługa wklejania (paste)
                 const handlePaste = (e) => {
+                    if (me.rola === 'gosc') return;
                     const tag = e.target?.tagName?.toLowerCase();
                     if (tag === 'input' && e.target?.type !== 'file') return;
                     if (tag === 'textarea') return;
@@ -1341,7 +1342,7 @@
 
                 onMounted(() => {
                     buildGroups();
-                    withSaving(moveOldDraft);
+                    if (me.rola !== 'gosc') withSaving(moveOldDraft);
                     document.addEventListener('paste', handlePaste);
                     window.addEventListener('paste', handlePaste);
                     refreshIcons();

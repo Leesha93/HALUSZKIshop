@@ -34,7 +34,7 @@
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=8">
+    <link rel="stylesheet" href="style.css?v=9">
     <link rel="stylesheet" href="tribe/banner.css?v=3">
 </head>
 <body class="antialiased selection:bg-[#d4a358] selection:text-[#110e0a]">
@@ -257,8 +257,8 @@
                             <h4 class="font-black text-white tracking-tighter leading-snug uppercase group-hover:text-[#d4a358] transition-colors text-center px-0.5 dino-name" 
                                 :title="dino.name">
                                 <!-- Wariant: cała nazwa (np. TEK REX) w jednej pigułce w kolorze wariantu -->
-                                <span v-if="splitVariant(dino.name).label" class="variant-pill fit-name" :style="{ '--v': splitVariant(dino.name).color, '--n': fitLength(splitVariant(dino.name).label, splitVariant(dino.name).name) }">{{ splitVariant(dino.name).label }} <span>{{ splitVariant(dino.name).name }}</span></span>
-                                <span v-else class="fit-name" :style="{ '--n': fitLength('', splitVariant(dino.name).name) }">{{ splitVariant(dino.name).name }}</span>
+                                <span v-if="splitVariant(dino.name).label" class="variant-pill fit-name" :style="{ '--v': splitVariant(dino.name).color }">{{ splitVariant(dino.name).label }} <span>{{ breakableName(splitVariant(dino.name).name) }}</span></span>
+                                <span v-else class="fit-name">{{ breakableName(splitVariant(dino.name).name) }}</span>
                             </h4>
                             <div class="flex flex-wrap items-center justify-center gap-x-1.5 text-xs sm:text-sm uppercase font-extrabold text-[#b89f7a] opacity-85 mt-1">
                                 <span>{{ translateType(dino.typ) }}</span>
@@ -335,12 +335,11 @@
                                 <img v-else src="ui/raw.png" class="w-24 h-24 object-contain opacity-20 grayscale">
                             </div>
 
-                            <!-- Name in Card (Dynamic size for long names, never clipped) -->
+                            <!-- Name in Card (same size for every creature) -->
                             <div class="w-full text-center z-10 mt-2 px-1">
-                                <h2 :class="['font-black text-white uppercase tracking-tight leading-tight break-words',
-                                             splitVariant(selectedDino.name).name.length > 16 ? 'text-sm sm:text-base' : (splitVariant(selectedDino.name).name.length > 12 ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl')]">
-                                    <span v-if="splitVariant(selectedDino.name).label" class="variant-pill" :style="{ '--v': splitVariant(selectedDino.name).color }">{{ splitVariant(selectedDino.name).label }} {{ splitVariant(selectedDino.name).name }}</span>
-                                    <template v-else>{{ splitVariant(selectedDino.name).name }}</template>
+                                <h2 class="font-black text-white uppercase tracking-tight leading-tight break-words text-lg">
+                                    <span v-if="splitVariant(selectedDino.name).label" class="variant-pill" :style="{ '--v': splitVariant(selectedDino.name).color }">{{ splitVariant(selectedDino.name).label }} {{ breakableName(splitVariant(selectedDino.name).name) }}</span>
+                                    <template v-else>{{ breakableName(splitVariant(selectedDino.name).name) }}</template>
                                 </h2>
                             </div>
                         </div>
@@ -876,6 +875,6 @@
     <script src="supabase_data.js?v=3"></script>
     <script src="koszyk.js?v=10"></script>
     <script src="tribe_entry.js?v=2"></script>
-    <script src="app.js?v=16"></script>
+    <script src="app.js?v=17"></script>
 </body>
 </html>

@@ -151,11 +151,8 @@ const translateDLC = (dlc) => {
     return dlcMap[dlc] || dlc;
 };
 
-// Długość, pod którą dobierana jest czcionka nazwy na karcie: najdłuższe słowo, a z literą wariantu („S”) cała linia
-const fitLength = (label, name) => {
-    const longest = Math.max(...name.split(/\s+/).map(w => w.length));
-    return label.length === 1 ? Math.max(longest, name.length + 2) : longest;
-};
+// Bardzo długie nazwy dzielą się tylko przed końcówką SAURUS (miękki łącznik), nigdy w przypadkowym miejscu
+const breakableName = (name) => name.replace(/(ACROCANTHO|CARCHARODONTO)(?=SAURUS)/, '$1\u00AD');
 
 // Wyszukiwarka: słowa w dowolnej kolejności, także "s rex", "tek giga" i pełne nazwy DLC
 const matchesSearch = (dino, query) => {
@@ -1033,7 +1030,7 @@ createApp({
             searchQuery, selectedCategory, sortBy, maxPriceFilter, maxAvailablePrice, isLoading, toast,
             filteredDinos, selectedDinoName, selectedDino, baseVariants, preferredBaseIndex, activeBase, baseLevel,
             readyPresets, isExactPresetActive, isKastratRequired, isKastratSelected, isKastratActive,
-            selectedSex, selectedAge, toggleSex, toggleAge, kastratDiscount, fitLength, priceSliderTop,
+            selectedSex, selectedAge, toggleSex, toggleAge, kastratDiscount, breakableName, priceSliderTop,
             calculatedLevel, selectionMutationTotal, displayPrice, kastratPercent, mainStats, isMobileSummaryOpen, showPriceFilterModal,
             selectDino, goHome, ...tribeEntry, setStatMutation, toggleKastrat, applyPreset, resetConfig,
             getStatValue, availableMutations, splitVariant, formatPrice, translateType, translateDLC, getDinoImg, copyOrder, copyLink,

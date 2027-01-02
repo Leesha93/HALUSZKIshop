@@ -278,13 +278,12 @@ body {
 }
 
 /* Kolorowy pasek wariantu (kolor z supabase_data.js) */
-.variant-pill { display: inline-block; max-width: 100%; color: var(--v); background: color-mix(in srgb, var(--v) 15%, transparent); border-radius: 14px; padding: 2px 7px; overflow-wrap: anywhere; word-spacing: .15em; }
+.variant-pill { display: inline-block; max-width: 100%; color: var(--v); background: color-mix(in srgb, var(--v) 15%, transparent); border-radius: 14px; padding: 2px 4px; overflow-wrap: anywhere; word-spacing: .15em; }
 .variant-pill > span { display: inline-block; }
 
-/* Nazwa na karcie: czcionka maleje przy długich nazwach, żeby nie łamać słów w środku */
 .dino-name { container-type: inline-size; }
-.fit-name { --max: 12px; font-size: clamp(9px, calc((100cqw - 18px) / (var(--n) * .73)), var(--max)); overflow-wrap: anywhere; }
-@media (min-width: 640px) { .fit-name { --max: 15px; } .variant-pill.fit-name { --max: 13.5px; } }
+/* Ten sam rozmiar nazwy na każdej karcie: zależy tylko od szerokości karty, nie od długości nazwy */
+.fit-name { font-size: min(14px, calc((100cqw - 10px) / 9.45)); overflow-wrap: anywhere; }
 
 /* Przytrzymanie logo nie może otwierać menu telefonu ani zaznaczać napisu */
 .brand-logo { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }

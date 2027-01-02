@@ -41,8 +41,10 @@
                 <option value="anulowane">Anulowane</option>
             </select>
             <select id="month" aria-label="Miesiąc"><option value="">Każdy miesiąc</option></select>
+            <button id="add" type="button" class="btn btn-gold">Dodaj zamówienie</button>
         </div>
         <p id="summary" role="status"></p>
+        <p id="error" class="error" role="alert"></p>
         <div class="glass table-wrap custom-scrollbar">
             <table>
                 <thead><tr><th>Nr</th><th>Data</th><th>Nick</th><th>Dino</th><th class="right">Kwota (DD)</th><th>Status</th></tr></thead>
@@ -50,6 +52,32 @@
             </table>
         </div>
     </main>
+
+    <dialog id="dialog" class="glass custom-scrollbar" aria-labelledby="dialog-title">
+        <form id="form">
+            <h2 id="dialog-title">Dodaj zamówienie</h2>
+            <div class="fields">
+                <label class="grow">Nick<input id="f-nick" list="nicks" required minlength="2" maxlength="32" autocomplete="off"></label>
+                <label>Data<input id="f-date" type="date" required min="2025-01-01"></label>
+                <label>Status<select id="f-status">
+                    <option value="nowe">Nowe</option>
+                    <option value="przygotowane">Przygotowane</option>
+                    <option value="zrealizowane">Zrealizowane</option>
+                    <option value="anulowane">Anulowane</option>
+                </select></label>
+            </div>
+            <div id="items"></div>
+            <button id="add-item" type="button" class="btn btn-secondary">+ Kolejne dino</button>
+            <p id="total"></p>
+            <p id="form-error" class="error" role="alert"></p>
+            <div class="actions">
+                <button id="cancel" type="button" class="btn btn-secondary">Zamknij</button>
+                <button id="save" type="submit" class="btn btn-gold">Zapisz</button>
+            </div>
+        </form>
+        <datalist id="nicks"></datalist>
+        <datalist id="offers"></datalist>
+    </dialog>
 
     <script src="../supabase-js.min.js"></script>
     <script src="../../supabase_data.js"></script>

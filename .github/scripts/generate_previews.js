@@ -197,10 +197,15 @@ function main() {
 
     // Pogrupuj po stworzeniu
     const creatures = {};
+    // Jak w app.js: gatunek z ofertami w kilku kategoriach ma osobną kartę (i adres) na każdą
+    const types = {};
+    rows.forEach(r => (types[r['DINEK']] ||= new Set()).add(r['typ'] || ''));
+    const rank = t => ['gryzak', 'latacz', 'zbieracz', 'wodny', 'pet'].indexOf(t);
     rows.forEach(r => {
         const name = r['DINEK'];
-        if (!creatures[name]) {
-            creatures[name] = {
+        const key = types[name].size > 1 ? `${name}|${r['typ'] || ''}` : name;
+        if (!creatures[key]) {
+            creatures[key] = {
                 name: name,
                 typ: r['typ'] || '',
                 prices: [],
@@ -208,9 +213,9 @@ function main() {
             };
         }
         const price = parseInt((r['CENA'] || '').replace(/\s/g, ''), 10);
-        if (!isNaN(price) && price > 0) creatures[name].prices.push(price);
+        if (!isNaN(price) && price > 0) creatures[key].prices.push(price);
         const lvl = parseInt(r['LVL'], 10);
-        if (!isNaN(lvl) && lvl > 0) creatures[name].levels.push(lvl);
+        if (!isNaN(lvl) && lvl > 0) creatures[key].levels.push(lvl);
     });
 
     const slugMap = generateSlugs(rows);
@@ -221,9 +226,12 @@ function main() {
 
     let generatedCount = 0;
 
-    for (const name of Object.keys(creatures)) {
-        const creature = creatures[name];
-        const slug = slugMap[name] || name.toLowerCase().replace(/\s+/g, '-');
+    for (const key of Object.keys(creatures)) {
+        const creature = creatures[key];
+        const name = creature.name;
+        const first = [...types[name]].sort((a, b) => rank(a) - rank(b))[0];
+        const base = slugMap[name] || name.toLowerCase().replace(/\s+/g, '-');
+        const slug = key === name || creature.typ === first ? base : `${base}-${creature.typ}`;
         const iconFile = getDinoImg(name, iconMapping, availableIcons);
         const typName = TYPE_NAMES[creature.typ.toLowerCase()] || creature.typ || 'Stworzenie';
 

@@ -69,10 +69,20 @@ async function calculator(shop: number, lvl: number, neutered: boolean, traits: 
 // Sprawdza pozycję z przeglądarki i wylicza ją na nowo. Zwraca null, gdy coś się nie zgadza.
 function readItem(p: Row, offers: Row[]) {
   if (!p || typeof p.dino !== "string" || !int(p.ile, 1, 10) || !int(p.baza, 0, 5000)) return null;
-  const variants = offers.filter((o) => o.dinek.trim().toUpperCase() === p.dino);
+  let variants = offers.filter((o) => o.dinek.trim().toUpperCase() === p.dino);
   if (!variants.length) return null;
   const mutOf = (o: Row, s: string) => o[`mut_${s.toLowerCase()}`] ?? 0;
   const mutSum = (o: Row) => STATS.reduce((sum, s) => sum + mutOf(o, s), 0);
+  // Gatunek w dwóch kategoriach ma dwa cenniki. Sklepik przysyła `typ`; kod HZ1 od bota go nie ma,
+  // więc wtedy kategorię wskazuje cena gotowego wariantu, którą widział klient.
+  const types = [...new Set(variants.map((o) => o.typ))];
+  if (types.length > 1) {
+    const fits = (o: Row) =>
+      o.lvl - mutSum(o) === p.baza && STATS.every((s) => mutOf(o, s) === (p.mut?.[s] ?? 0)) &&
+      [o.cena, Math.ceil((o.cena * 0.8) / 100) * 100].includes(p.widzial?.min);
+    const typ = types.includes(p.typ) ? p.typ : variants.find(fits)?.typ ?? types[0];
+    variants = variants.filter((o) => o.typ === typ);
+  }
   if (!variants.some((o) => o.lvl - mutSum(o) === p.baza)) return null;
   const mut: Record<string, number> = {};
   for (const s of STATS) {

@@ -16,12 +16,22 @@
     color: #d4a358; background: rgba(212, 163, 88, .15); border: 1px solid rgba(212, 163, 88, .3);
 }
 .banner-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.banner-link {
-    padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 700; text-decoration: none;
-    color: #d4a358; background: rgba(212, 163, 88, .15); border: 1px solid #d4a358;
+/* Przyciski w banerach (także w sklepiku), wygląd jak w łączniku.
+   Selektor z nazwą znacznika, żeby reset Tailwinda nie zdejmował tła. */
+a.banner-btn, button.banner-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; min-width: 38px;
+    padding: 8px 12px; border-radius: 12px; font: 400 12px/16px 'Outfit', system-ui, sans-serif; text-decoration: none; cursor: pointer;
+    color: #e8d9b5; background: rgba(255, 255, 255, .05); border: 1px solid rgba(212, 163, 88, .2); transition: all .2s ease;
 }
-.banner-link:hover { background: rgba(212, 163, 88, .3); }
+a.banner-btn:hover, button.banner-btn:hover { color: #fff; background: rgba(212, 163, 88, .12); border-color: rgba(212, 163, 88, .4); }
+a.banner-btn.gold, button.banner-btn.gold {
+    padding-left: 16px; padding-right: 16px; font-weight: 700; color: #14100c; border-color: transparent;
+    background: linear-gradient(135deg, #d4a358 0%, #b8863b 100%);
+}
+button.banner-btn.gold:hover { filter: brightness(1.08); box-shadow: 0 0 20px rgba(212, 163, 88, .35); }
+.banner-btn svg { width: 16px; height: 16px; flex: none; }
 @media (max-width: 639px) {
+    a.banner-btn, button.banner-btn { min-height: 44px; min-width: 44px; }
     .banner { position: static; padding: 10px 12px; }
     .banner-brand { gap: 8px; }
     .banner-brand img { height: 44px; }

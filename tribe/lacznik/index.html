@@ -38,20 +38,12 @@
                 </span>
             </a>
             <h1 class="banner-page">Łącznik Dino</h1>
-                <div class="banner-actions">
-                    <button @click="triggerPasteOrUpload" class="btn-gold px-4 py-2 rounded-xl text-xs flex items-center gap-2 cursor-pointer shadow-md">
-                        <app-icon name="clipboard-paste" class="w-4 h-4"></app-icon>
-                        <span>Wklej screen (Ctrl+V)</span>
-                    </button>
-                    <a href="../" class="btn-secondary px-3 py-2 rounded-xl text-xs flex items-center gap-2">
-                        <app-icon name="house" class="w-4 h-4"></app-icon>
-                        <span>Strefa tribu</span>
-                    </a>
-                    <a href="../lista/" class="btn-secondary px-3 py-2 rounded-xl text-xs flex items-center gap-2">
-                        <app-icon name="store" class="w-4 h-4"></app-icon>
-                        <span>Oferty sklepiku</span>
-                    </a>
-                </div>
+            <nav class="banner-actions">
+                <a href="../../" class="banner-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20v3a2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0Z"/></svg>Sklepik</a>
+                <a href="../" class="banner-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>Strefa tribu</a>
+                <a href="../lista/" class="banner-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Oferty sklepiku</a>
+                <a href="../transakcje/" class="banner-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>Transakcje</a>
+            </nav>
         </header>
 
         <!-- UKRYTY INPUT DLA PLIKÓW SCREENA -->

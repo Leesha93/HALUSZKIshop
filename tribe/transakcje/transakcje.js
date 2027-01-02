@@ -80,7 +80,10 @@ function render() {
     const status = el('status').value, month = el('month').value;
     const shown = orders.filter(o => (!words || o.text.includes(words)) && (!status || o.state === status) && (!month || o.month === month));
     const done = shown.filter(o => o.state === 'zrealizowane');
-    el('summary').textContent = `Transakcji: ${shown.length} z ${orders.length}. Zrealizowanych: ${done.length}, razem ${fmt(done.reduce((sum, o) => sum + o.suma_min, 0))} DD.`;
+    const since = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const sum = list => fmt(list.reduce((total, o) => total + o.suma_min, 0));
+    const recent = done.filter(o => o.date >= since);
+    el('summary').textContent = `Transakcji: ${shown.length} z ${orders.length}. Zrealizowanych: ${done.length}, razem ${sum(done)} DD. Z ostatnich 30 dni: ${recent.length}, razem ${sum(recent)} DD.`;
     el('rows').replaceChildren(...shown.map(row));
     if (!shown.length) {
         const td = node('td', 'empty', orders.length ? 'Nic nie pasuje do wyszukiwania i filtrów.' : 'Nie ma jeszcze żadnych transakcji.');

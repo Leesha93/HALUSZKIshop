@@ -34,7 +34,7 @@
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=5">
+    <link rel="stylesheet" href="style.css?v=6">
     <link rel="stylesheet" href="tribe/banner.css?v=3">
 </head>
 <body class="antialiased selection:bg-[#d4a358] selection:text-[#110e0a]">
@@ -249,8 +249,11 @@
                         <!-- Creature Name & Type (Larger, more readable fonts) -->
                         <div class="text-center my-1.5 flex-1 min-h-[3.6rem] flex flex-col justify-center">
                             <h4 class="font-black text-white text-[12px] sm:text-[15px] tracking-tighter leading-snug uppercase group-hover:text-[#d4a358] transition-colors text-center px-0.5 dino-name" 
-                                :title="dino.name" v-html="hyphenateName(splitVariant(dino.name).name)"></h4>
-                            <div v-if="splitVariant(dino.name).label" class="variant-band my-1" :style="{ background: splitVariant(dino.name).color }">{{ splitVariant(dino.name).label }}</div>
+                                :title="dino.name">
+                                <!-- Wariant: cała nazwa (np. TEK REX) w jednej pigułce w kolorze wariantu -->
+                                <span v-if="splitVariant(dino.name).label" class="variant-pill sm:text-[13.5px]" :style="{ '--v': splitVariant(dino.name).color }">{{ splitVariant(dino.name).label }} <span v-html="hyphenateName(splitVariant(dino.name).name)"></span></span>
+                                <span v-else v-html="hyphenateName(splitVariant(dino.name).name)"></span>
+                            </h4>
                             <div class="flex flex-wrap items-center justify-center gap-x-1.5 text-xs sm:text-sm uppercase font-extrabold text-[#b89f7a] opacity-85 mt-1">
                                 <span>{{ translateType(dino.typ) }}</span>
                                 <span v-if="dino.hasMutations" class="text-emerald-400 font-black flex items-center gap-0.5">
@@ -330,9 +333,9 @@
                             <div class="w-full text-center z-10 mt-2 px-1">
                                 <h2 :class="['font-black text-white uppercase tracking-tight leading-tight break-words',
                                              splitVariant(selectedDino.name).name.length > 16 ? 'text-sm sm:text-base' : (splitVariant(selectedDino.name).name.length > 12 ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl')]">
-                                    {{ splitVariant(selectedDino.name).name }}
+                                    <span v-if="splitVariant(selectedDino.name).label" class="variant-pill" :style="{ '--v': splitVariant(selectedDino.name).color }">{{ splitVariant(selectedDino.name).label }} {{ splitVariant(selectedDino.name).name }}</span>
+                                    <template v-else>{{ splitVariant(selectedDino.name).name }}</template>
                                 </h2>
-                                <div v-if="splitVariant(selectedDino.name).label" class="variant-band mt-2" :style="{ background: splitVariant(selectedDino.name).color }">{{ splitVariant(selectedDino.name).label }}</div>
                             </div>
                         </div>
 

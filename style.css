@@ -278,4 +278,5 @@ body {
 }
 
 /* Kolorowy pasek wariantu (kolor z supabase_data.js) */
-.variant-band { color: #140f0b; font-weight: 900; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; text-align: center; border-radius: 8px; padding: 3px 8px; }
+.variant-pill { display: inline-block; max-width: 100%; color: var(--v); background: color-mix(in srgb, var(--v) 15%, transparent); border-radius: 14px; padding: 2px 7px; overflow-wrap: anywhere; word-spacing: .15em; }
+.variant-pill > span { display: inline-block; }

@@ -223,6 +223,7 @@
                     </div>
 
                     <!-- TABELA OSOBNIKÓW -->
+                    <p v-if="activeGroup.specimens.length" class="-mb-3 text-xs text-[#a68d60]">Kliknij wiersz, żeby wycenić i wystawić właśnie tę sztukę. Wiersz „Połączenie” bierze najlepsze staty ze wszystkich.</p>
                     <div class="overflow-x-auto custom-scrollbar rounded-2xl border border-[#d4a358]/15">
                         <table class="w-full text-left border-collapse text-xs">
                             <thead>
@@ -241,8 +242,10 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-[#d4a358]/10">
-                                <tr v-for="(specimen, idx) in activeGroup.specimens" :key="specimen.id" class="hover:bg-white/[0.03] transition-colors">
-                                    <td class="py-2.5 px-3 text-center text-[#a68d60] num text-[10px]">{{ idx + 1 }}</td>
+                                <tr v-for="(specimen, idx) in activeGroup.specimens" :key="specimen.id" @click="selectedId = specimen.id" :class="['transition-colors cursor-pointer', selectedId === specimen.id ? 'bg-sky-500/15' : 'hover:bg-white/[0.03]']">
+                                    <td class="py-2.5 px-3 text-center">
+                                        <button type="button" :aria-pressed="selectedId === specimen.id" :title="'Wyceń wiersz ' + (idx + 1)" :class="['w-6 h-6 rounded-full border num text-[10px] font-black cursor-pointer', selectedId === specimen.id ? 'bg-sky-400 border-sky-400 text-[#14100c]' : 'border-[#d4a358]/30 text-[#a68d60]']">{{ idx + 1 }}</button>
+                                    </td>
                                     <td class="py-2.5 px-3 font-bold text-white text-sm whitespace-nowrap">
                                         <span>{{ specimen.name }}</span>
                                         <span v-if="offerFor(activeGroup.id, specimen)" class="ml-2 inline-block text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300" title="Dino z takimi statami jest w sklepiku">dodane</span>
@@ -297,7 +300,7 @@
                                     </td>
 
                                     <!-- Przyciski akcji -->
-                                    <td class="py-2.5 px-3 text-center">
+                                    <td class="py-2.5 px-3 text-center" @click.stop>
                                         <div class="flex items-center justify-center gap-1">
                                             <button @click="editSpecimen(specimen)" title="Edytuj" class="edit-only p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white transition-colors cursor-pointer">
                                                 <app-icon name="pencil" class="w-3.5 h-3.5"></app-icon>
@@ -319,9 +322,11 @@
 
                             <!-- WIERSZ PODSUMOWUJĄCY: POŁĄCZENIE (BEST) -->
                             <tfoot v-if="(activeGroup.specimens ? activeGroup.specimens.length : 0) > 0" class="border-t-2 border-[#d4a358]/40 bg-gradient-to-r from-[#d4a358]/10 via-[#d4a358]/20 to-[#d4a358]/10 font-bold">
-                                <tr class="text-white">
+                                <tr :class="['text-white cursor-pointer', !selectedSpecimen && 'bg-sky-500/15']" @click="selectedId = null">
                                     <td class="py-3.5 px-3 text-center">
-                                        <app-icon name="sparkles" class="w-4 h-4 text-[#d4a358] mx-auto"></app-icon>
+                                        <button type="button" :aria-pressed="!selectedSpecimen" title="Wyceń połączenie" :class="['w-6 h-6 rounded-full border inline-flex items-center justify-center cursor-pointer', !selectedSpecimen ? 'bg-sky-400 border-sky-400 text-[#14100c]' : 'border-[#d4a358]/30 text-[#d4a358]']">
+                                            <app-icon name="sparkles" class="w-3.5 h-3.5"></app-icon>
+                                        </button>
                                     </td>
                                     <td colspan="2" class="py-3.5 px-3">
                                         <div class="flex items-center gap-2">
@@ -380,9 +385,10 @@
                                 <div>
                                     <span v-if="activeOffer" class="mb-1 inline-block text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300" title="To połączenie jest już w sklepiku">dodane</span>
                                     <span v-if="activeOffer" class="ml-2 text-xs text-emerald-300 num">w sklepiku za {{ formatPrice(activeOffer.cena) }} DD</span>
-                                    <h3 class="text-sm font-black uppercase tracking-wide text-white">Wycena połączenia <span v-if="hasMutations && withoutMutations">bez mutacji</span> <span class="text-amber-400 num">{{ offerLevel }} LVL</span></h3>
+                                    <h3 class="text-sm font-black uppercase tracking-wide text-white">Wycena {{ selectedSpecimen ? `wiersza ${selectedRow}: ${selectedSpecimen.name}` : 'połączenia' }} <span v-if="hasMutations && withoutMutations">bez mutacji</span> <span class="text-amber-400 num">{{ offerLevel }} LVL</span></h3>
                                     <p class="text-xs text-[#a68d60]">
                                         <span v-if="priceStatus === 'ok'" class="text-emerald-400">Ceny z kalkulatora serwera</span>
+                                        <span v-else-if="!offerLevel">Bez mutacji ta sztuka nie ma żadnych punktów.</span>
                                         <span v-else-if="priceStatus === 'loading'">Pytam kalkulator serwera…</span>
                                         <span v-else-if="!activePricing.baseSpeciesPrice" class="text-rose-400">Ten wariant nie ma ceny bazowej. Uzupełnij ją w Ofertach sklepiku, w zakładce Gatunki.</span>
                                         <span v-else class="text-rose-400">Brak ceny: kalkulator serwera nie odpowiedział. <button type="button" @click="fetchPrice" class="underline cursor-pointer">Spróbuj ponownie</button></span>
@@ -864,10 +870,16 @@
 
                 // Do wyceny, sklepiku i kopiowania: połączenie z mutacjami albo z samych dzikich punktów
                 const withoutMutations = ref(false);
-                const hasMutations = computed(() => STAT_KEYS.some(k => activeBest.value.mut[k] > 0));
+                // Źródło statów: wybrany wiersz, a bez wyboru połączenie wszystkich
+                const selectedId = ref(null);
+                const selectedRow = computed(() => (activeGroup.value?.specimens.findIndex(s => s.id === selectedId.value) ?? -1) + 1);
+                const selectedSpecimen = computed(() => activeGroup.value?.specimens[selectedRow.value - 1] || null);
+                const sourceSpecimens = computed(() => selectedSpecimen.value ? [selectedSpecimen.value] : activeGroup.value?.specimens || []);
+                const sourceBest = computed(() => calculateBest({ specimens: sourceSpecimens.value }));
+                const hasMutations = computed(() => STAT_KEYS.some(k => sourceBest.value.mut[k] > 0));
                 const offerBest = computed(() => withoutMutations.value && hasMutations.value
-                    ? calculateBest({ specimens: activeGroup.value.specimens.map(s => ({ stats: s.stats })) })
-                    : activeBest.value);
+                    ? calculateBest({ specimens: sourceSpecimens.value.map(s => ({ stats: s.stats })) })
+                    : sourceBest.value);
                 const offerLevel = computed(() => combinedLevel(offerBest.value));
 
                 // "Dodane": w sklepiku jest oferta tego gatunku z takimi samymi statami. Usunięta oferta zabiera oznaczenie.
@@ -877,7 +889,8 @@
                 const offerFor = (speciesId, d) => offersByKey.value.get(offerKey(speciesId, d.stats || d.wild, d.mut));
                 const activeOffer = computed(() => activeGroup.value && offerLevel.value ? offerFor(activeGroup.value.id, offerBest.value) : null);
                 const addedGroups = computed(() => new Set(speciesGroups.value.filter(g => g.specimens.length && (
-                    offerFor(g.id, calculateBest(g)) || offerFor(g.id, calculateBest({ specimens: g.specimens.map(s => ({ stats: s.stats })) }))
+                    [g.specimens, ...g.specimens.map(s => [s])].some(specimens =>
+                        offerFor(g.id, calculateBest({ specimens })) || offerFor(g.id, calculateBest({ specimens: specimens.map(s => ({ stats: s.stats })) })))
                 )).map(g => g.id)));
 
                 // Wycena aktywnego gatunku
@@ -1395,6 +1408,7 @@
 
                 watch(activeGroupId, () => {
                     withoutMutations.value = false;
+                    selectedId.value = null;
                     priceOffset.value = 0;
                     selectedPriceMode.value = 'min';
                 });
@@ -1406,7 +1420,7 @@
                     showAcceptModal, showNewSpeciesModal, editMode, pendingDino, newSpeciesForm,
                     pendingLevelSum, availableSpeciesList, availableVariantsForPending,
                     activeBest,
-                    offerFor, activeOffer, addedGroups,
+                    offerFor, activeOffer, addedGroups, selectedId, selectedRow, selectedSpecimen,
                     STAT_KEYS, withoutMutations, hasMutations, offerBest, offerLevel,
                     sortedGroups,
                     priceRound,

@@ -72,9 +72,12 @@ function startApp(me, speciesRows, offerRows) {
             const sortBy = key => {
                 if (sort.key === key) sort.desc = !sort.desc;
                 else Object.assign(sort, { key, desc: key !== 'dinek' && key !== 'typ' }); // liczby od największych
+                if (key === 'min') grouped.value = false; // po różnicy układamy całą listę, a nie każdy gatunek osobno
             };
             const compare = (a, b) => {
-                const x = a[sort.key], y = b[sort.key];
+                // kolumna „Minimalna” sortuje po różnicy między naszą ceną a minimalną
+                const value = o => sort.key === 'min' ? minOf(o).diff : o[sort.key];
+                const x = value(a), y = value(b);
                 let r;
                 if (sort.key === 'dinek') r = compareDino(x, y);
                 else if (sort.key === 'typ') r = String(x).localeCompare(String(y));
@@ -219,7 +222,12 @@ function startApp(me, speciesRows, offerRows) {
             const savedRound = localStorage.getItem(ROUND_KEY);
             const priceRound = ref(['0', '100', '500'].includes(savedRound) ? Number(savedRound) : 100);
             const roundUp = value => priceRound.value ? Math.ceil(value / priceRound.value) * priceRound.value : value;
-            watch(() => offerRowsShown.value.filter(r => r.o).map(r => queryFor(r.o)), queries => {
+            // Przy sortowaniu po różnicy potrzebne są wszystkie pokazywane oferty, nie tylko rozwinięte.
+            // Klucz bez kolejności, żeby przestawianie wierszy po każdej odpowiedzi nie ponawiało pytań.
+            const needed = computed(() => (sort.key === 'min' ? shownOffers.value : offerRowsShown.value.flatMap(r => r.o || [])).map(queryFor));
+            const pending = computed(() => sort.key === 'min' ? needed.value.filter(q => q && q !== 'unknown' && !minimums[q]).length : 0);
+            watch(() => [...new Set(needed.value)].sort().join('\n'), key => {
+                const queries = key.split('\n');
                 queue.clear(); // zostają tylko te, które są teraz na ekranie
                 for (const q of queries) if (q && q !== 'unknown' && !minimums[q]?.min) { delete minimums[q]; queue.add(q); }
                 while (workers < 3 && workers < queue.size) work();
@@ -341,7 +349,7 @@ function startApp(me, speciesRows, offerRows) {
 
             return {
                 STAT_KEYS, level, isAdmin, tab, search, busy, message, shownSpecies, speciesNames, variantsOf,
-                OFFER_TYPES, DLC_NAMES, VARIANTS, splitVariant, tag, formVariants, pickVariant, pickSpecies, offers, shownOffers, filters, grouped, sort, sortBy, dlcNames, filtering, clearFilters, offerRowsShown, isOpen, toggleGroup, allOpen, toggleAll, edit, editPrice, savePrice, copyOffer, offerForm, openOffer, offerFromDino, minOf, mustNeuter, tooCheap, priceText, price, priceRound, pickPrice, setPriceRound, adjustPrice, saveOffer, removeOffer, baseSaddle,
+                OFFER_TYPES, DLC_NAMES, VARIANTS, splitVariant, tag, formVariants, pickVariant, pickSpecies, offers, shownOffers, filters, grouped, sort, sortBy, dlcNames, filtering, clearFilters, offerRowsShown, isOpen, toggleGroup, allOpen, toggleAll, edit, editPrice, savePrice, copyOffer, offerForm, openOffer, offerFromDino, minOf, pending, mustNeuter, tooCheap, priceText, price, priceRound, pickPrice, setPriceRound, adjustPrice, saveOffer, removeOffer, baseSaddle,
                 speciesForm, openSpecies, saveSpecies, removeSpecies, icons, knownIcon
             };
         }

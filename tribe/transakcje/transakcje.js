@@ -56,6 +56,7 @@ const STATES = ['nowe', 'przygotowane', 'zrealizowane', 'anulowane'];
 function statusSelect(o) {
     const select = node('select', `tag ${o.state}`, ...STATES.map(s => new Option(s, s)));
     select.value = o.state;
+    select.disabled = document.documentElement.classList.contains('guest');
     select.setAttribute('aria-label', `Status zamówienia nr ${o.id}`);
     select.addEventListener('change', async () => {
         select.disabled = true;

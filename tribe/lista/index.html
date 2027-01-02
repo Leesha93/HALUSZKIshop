@@ -10,10 +10,10 @@
     <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../app.css">
-    <link rel="stylesheet" href="../banner.css?v=4">
+    <link rel="stylesheet" href="../banner.css?v=5">
     <script src="../supabase-js.min.js"></script>
     <script src="../../supabase_data.js"></script>
-    <script src="../common.js"></script>
+    <script src="../common.js?v=2"></script>
     <style>
         .field { width: 100%; padding: 10px 12px; border-radius: 12px; background: #14100c; border: 1px solid rgba(212,163,88,.3); color: #fff; font-size: 14px; }
         .field:focus { outline: none; border-color: #d4a358; }
@@ -49,8 +49,8 @@
 
         <div class="flex flex-wrap gap-2">
             <input v-model="search" class="field flex-1 min-w-[180px]" type="search" :placeholder="tab === 'sklepik' ? 'Szukaj oferty' : 'Szukaj gatunku'" aria-label="Szukaj">
-            <button v-if="tab === 'sklepik'" @click="openOffer()" class="btn-gold px-5 py-2 rounded-xl text-sm">Dodaj ofertę</button>
-            <button v-else @click="openSpecies()" class="btn-gold px-5 py-2 rounded-xl text-sm">Dodaj gatunek lub wariant</button>
+            <button v-if="tab === 'sklepik'" @click="openOffer()" class="edit-only btn-gold px-5 py-2 rounded-xl text-sm">Dodaj ofertę</button>
+            <button v-else @click="openSpecies()" class="edit-only btn-gold px-5 py-2 rounded-xl text-sm">Dodaj gatunek lub wariant</button>
         </div>
 
         <!-- OFERTY SKLEPIKU -->
@@ -65,7 +65,7 @@
                 <label class="flex items-center gap-2 ml-auto"><input type="checkbox" v-model="grouped"> Grupuj po gatunku</label>
                 <button v-if="grouped && !filtering" @click="toggleAll" class="btn-secondary px-4 py-2 rounded-xl">{{ allOpen ? 'Zwiń wszystkie' : 'Rozwiń wszystkie' }}</button>
             </div>
-            <p class="text-sm text-[#a68d60]">Ofert: {{ shownOffers.length }} z {{ offers.length }}. Klienci widzą każdą zmianę od razu. W kolumnie Minimalna jest cena z kalkulatora, a pod nią różnica względem Waszej. Kliknij cenę, żeby ją zmienić, albo nagłówek kolumny, żeby posortować. „Minimalna” sortuje po różnicy: najpierw największa nadwyżka, po drugim kliknięciu braki i najmniejsza.<strong v-if="pending" class="text-white" role="status"> Liczę ceny minimalne, zostało: {{ pending }}.</strong></p>
+            <p class="text-sm text-[#a68d60]">Ofert: {{ shownOffers.length }} z {{ offers.length }}. Klienci widzą każdą zmianę od razu. W kolumnie Minimalna jest cena z kalkulatora, a pod nią różnica względem Waszej. <span class="edit-only">Kliknij cenę, żeby ją zmienić.</span> Kliknij nagłówek kolumny, żeby posortować. „Minimalna” sortuje po różnicy: najpierw największa nadwyżka, po drugim kliknięciu braki i najmniejsza.<strong v-if="pending" class="text-white" role="status"> Liczę ceny minimalne, zostało: {{ pending }}.</strong></p>
             <div class="glass rounded-2xl overflow-x-auto custom-scrollbar">
                 <table class="w-full text-sm">
                     <thead class="text-[#a68d60] text-xs">
@@ -99,7 +99,8 @@
                                         <button :disabled="busy" class="btn-gold px-2 py-1 rounded-lg" title="Zapisz cenę">✓</button>
                                         <button type="button" @click="edit = null" class="btn-secondary px-2 py-1 rounded-lg" title="Anuluj">✕</button>
                                     </form>
-                                    <button v-else @click="editPrice(row.o)" class="underline decoration-dotted underline-offset-4 font-bold" title="Zmień cenę">{{ row.o.cena }}</button>
+                                    <button v-else-if="canEdit" @click="editPrice(row.o)" class="underline decoration-dotted underline-offset-4 font-bold" title="Zmień cenę">{{ row.o.cena }}</button>
+                                    <span v-else>{{ row.o.cena }}</span>
                                 </td>
                                 <td class="px-2 py-3 text-right num whitespace-nowrap" v-for="m in [minOf(row.o)]" :title="m.title">{{ m.text }}<span v-if="m.diff != null" :class="['block text-xs', m.diff < 0 ? 'text-red-300 font-bold' : 'text-[#a68d60]']">{{ m.diff < 0 ? `brakuje ${-m.diff}` : m.diff ? `+${m.diff}` : 'równo' }}</span></td>
                                 <td class="px-2 py-3">{{ row.o.typ }}</td>
@@ -107,9 +108,9 @@
                                 <td class="px-2 py-3 text-right num font-bold text-amber-400">{{ row.o.lvl }}</td>
                                 <td class="px-2 py-3 text-xs min-w-[90px] text-[#e8d9b5]">{{ [row.o.kastrat && 'kastrat', row.o.siodlo_max && 'siodło max', row.o.nowosc && 'nowość', row.o.dlc && 'DLC ' + row.o.dlc].filter(Boolean).join(', ') }}</td>
                                 <td class="px-2 py-3 whitespace-nowrap text-right lg:sticky lg:right-0 lg:z-10 lg:bg-[#221a14]">
-                                    <button @click="openOffer(row.o)" class="underline px-1 py-1">Edytuj</button>
-                                    <button @click="copyOffer(row.o)" class="underline px-1 py-1 text-[#d4a358]">Powiel</button>
-                                    <button @click="removeOffer(row.o)" :disabled="busy" class="underline px-1 py-1 text-red-400">Usuń</button>
+                                    <button @click="openOffer(row.o)" class="edit-only underline px-1 py-1">Edytuj</button>
+                                    <button @click="copyOffer(row.o)" class="edit-only underline px-1 py-1 text-[#d4a358]">Powiel</button>
+                                    <button @click="removeOffer(row.o)" :disabled="busy" class="edit-only underline px-1 py-1 text-red-400">Usuń</button>
                                 </td>
                             </template>
                         </tr>
@@ -225,6 +226,6 @@
     </div>
     </div>
 
-    <script src="lista.js"></script>
+    <script src="lista.js?v=2"></script>
 </body>
 </html>

@@ -42,3 +42,7 @@ a.banner-btn.home, a.banner-btn.home:hover { border-color: #d4a358; box-shadow: 
     .banner-name { font-size: 18px; }
     .banner-sub { font-size: 10px; letter-spacing: .12em; margin-top: 4px; }
 }
+
+/* Gość (tylko podgląd): bez przycisków edycji. Klasę `guest` ustawia common.js / tribe.js. */
+.guest .edit-only { display: none !important; }
+.guest .banner-page::after { content: ' · tylko podgląd'; }

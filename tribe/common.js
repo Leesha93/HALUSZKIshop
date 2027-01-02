@@ -11,6 +11,12 @@ async function requireMember() {
         const { data, error } = await db.from('czlonkowie').select('nick,rola').eq('discord_id', discordIdOf(session)).maybeSingle();
         if (error) throw error;
         if (data) return data;
+        // Gość ogląda strony, ale nie widzi edycji; zapisu i tak nie przyjmie baza
+        const { data: guest } = await db.from('goscie').select('nick').eq('discord_id', discordIdOf(session)).maybeSingle();
+        if (guest) {
+            document.documentElement.classList.add('guest');
+            return { ...guest, rola: 'gosc' };
+        }
     }
     location.replace('../');
     return new Promise(() => {});

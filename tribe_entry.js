@@ -23,7 +23,8 @@ function useTribeEntry() {
             const discordId = session?.user.identities?.find(i => i.provider === 'discord')?.id;
             if (!discordId) return void (tribeMember.value = false);
             const { data } = await db.from('czlonkowie').select('discord_id').eq('discord_id', discordId).maybeSingle();
-            tribeMember.value = !!data;
+            tribeMember.value = !!data
+                || !!(await db.from('goscie').select('discord_id').eq('discord_id', discordId).maybeSingle()).data;
         } catch (e) {
             tribeMember.value = false;
         }

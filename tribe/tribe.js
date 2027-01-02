@@ -29,7 +29,12 @@ async function start() {
     }
 
     const discordId = discordIdOf(session);
-    const me = members.find(m => m.discord_id === discordId);
+    let me = members.find(m => m.discord_id === discordId);
+    if (!me) {
+        const { data: guest } = await db.from('goscie').select('nick').eq('discord_id', discordId).maybeSingle();
+        me = guest;
+        document.documentElement.classList.toggle('guest', !!guest);
+    }
     if (!me) {
         el('stranger-id').textContent = discordId || 'brak konta Discord';
         return show('stranger');

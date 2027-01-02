@@ -359,13 +359,24 @@
                     <!-- KARTA WYCENY I KOPIOWANIA DO EXCELA -->
                     <div v-if="activeCombinedLevel > 0" class="glass-subtle rounded-2xl p-5 sm:p-6 border border-[#d4a358]/25 flex flex-col gap-4">
 
+                        <!-- Gdy w połączeniu są mutacje, można wycenić i wystawić też wersję bez nich -->
+                        <div v-if="hasMutations" class="flex flex-wrap items-center gap-3">
+                            <div class="inline-flex rounded-xl border border-[#d4a358]/30 overflow-hidden">
+                                <button v-for="o in [{ clean: false, label: 'Z mutacjami' }, { clean: true, label: 'Bez mutacji' }]" :key="o.label" type="button" @click="withoutMutations = o.clean"
+                                    :class="['px-4 py-2 text-xs font-bold cursor-pointer transition-colors', withoutMutations === o.clean ? 'bg-[#d4a358] text-[#14100c]' : 'text-white/60 hover:text-white hover:bg-white/5']">{{ o.label }}</button>
+                            </div>
+                            <p v-if="withoutMutations" class="text-xs text-[#a68d60] num">
+                                <span v-for="k in STAT_KEYS" :key="k" class="mr-3 whitespace-nowrap">{{ k }} <strong class="text-white">{{ offerBest.wild[k] }}</strong></span>
+                            </p>
+                        </div>
+
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div class="flex items-center gap-3">
                                 <div class="w-10 h-10 rounded-xl bg-[#d4a358]/15 border border-[#d4a358]/30 flex items-center justify-center text-[#d4a358] shrink-0">
                                     <app-icon name="calculator" class="w-5 h-5"></app-icon>
                                 </div>
                                 <div>
-                                    <h3 class="text-sm font-black uppercase tracking-wide text-white">Wycena połączenia <span class="text-amber-400 num">{{ activeCombinedLevel }} LVL</span></h3>
+                                    <h3 class="text-sm font-black uppercase tracking-wide text-white">Wycena połączenia <span v-if="hasMutations && withoutMutations">bez mutacji</span> <span class="text-amber-400 num">{{ offerLevel }} LVL</span></h3>
                                     <p class="text-xs text-[#a68d60]">
                                         <span v-if="priceStatus === 'ok'" class="text-emerald-400">Ceny z kalkulatora serwera</span>
                                         <span v-else-if="priceStatus === 'loading'">Pytam kalkulator serwera…</span>
@@ -841,10 +852,19 @@
                 const getSpecimenSum = (specimen) => 1 + STAT_KEYS.reduce((sum, k) => sum + getTotal(specimen, k), 0);
 
                 // Połączony poziom (+1 widmowy poziom bazowy)
-                const activeCombinedLevel = computed(() => {
-                    const sum = STAT_KEYS.reduce((acc, k) => acc + activeBest.value.total[k], 0);
+                const combinedLevel = (best) => {
+                    const sum = STAT_KEYS.reduce((acc, k) => acc + best.total[k], 0);
                     return sum === 0 ? 0 : 1 + sum;
-                });
+                };
+                const activeCombinedLevel = computed(() => combinedLevel(activeBest.value));
+
+                // Do wyceny, sklepiku i kopiowania: połączenie z mutacjami albo z samych dzikich punktów
+                const withoutMutations = ref(false);
+                const hasMutations = computed(() => STAT_KEYS.some(k => activeBest.value.mut[k] > 0));
+                const offerBest = computed(() => withoutMutations.value && hasMutations.value
+                    ? calculateBest({ specimens: activeGroup.value.specimens.map(s => ({ stats: s.stats })) })
+                    : activeBest.value);
+                const offerLevel = computed(() => combinedLevel(offerBest.value));
 
                 // Wycena aktywnego gatunku
                 const activePricing = computed(() => {
@@ -872,7 +892,7 @@
                 });
 
                 // Kastracja: obowiązkowa od 100 pkt mutacji w dowolnej statystyce
-                const mustNeuter = computed(() => STAT_KEYS.some(k => activeBest.value.mut[k] >= 100));
+                const mustNeuter = computed(() => STAT_KEYS.some(k => offerBest.value.mut[k] >= 100));
                 const isNeutered = computed(() => mustNeuter.value || !!activeGroup.value?.neutered);
 
                 // Cena połączonego dino z kalkulatora serwera
@@ -880,9 +900,9 @@
                 const priceStatus = ref('off'); // 'ok' | 'loading' | 'off'
                 const priceQuery = computed(() => {
                     const shop = activePricing.value.baseSpeciesPrice;
-                    const lvl = activeCombinedLevel.value;
+                    const lvl = offerLevel.value;
                     if (!shop || !lvl) return '';
-                    return JSON.stringify({ shop, lvl, neutered: isNeutered.value, traits: STAT_KEYS.map(k => activeBest.value.mut[k]) });
+                    return JSON.stringify({ shop, lvl, neutered: isNeutered.value, traits: STAT_KEYS.map(k => offerBest.value.mut[k]) });
                 });
                 let priceRequest = 0;
                 const fetchPrice = async () => {
@@ -916,11 +936,11 @@
                 const copyRowForExcel = (group) => {
                     if (!group) return;
                     if (priceStatus.value !== 'ok') return;
-                    const { wild, mut } = calculateBest(group);
+                    const { wild, mut } = offerBest.value;
                     const dinekName = group.variant ? `${group.species}-${group.variant}` : group.species;
                     const cena = formatPrice(effectivePrice.value);
                     const typ = ""; // typ pozostaje pusty zgodnie z prośbą
-                    const lvl = activeCombinedLevel.value;
+                    const lvl = offerLevel.value;
 
                     const rowCells = [dinekName, cena, typ, lvl, ...STAT_KEYS.flatMap(k => [wild[k], mut[k] || ""])];
 
@@ -1320,7 +1340,7 @@
 
                 // Ofertę zapisuje się na podstronie ofert, po sprawdzeniu typu i ceny
                 const sendToShop = (group) => {
-                    const { wild, mut } = calculateBest(group);
+                    const { wild, mut } = offerBest.value;
                     sessionStorage.setItem('haluszki_do_sklepiku', JSON.stringify({
                         g: { gatunek: group.species, wariant: group.variant || '' },
                         kastrat: isNeutered.value, cena: effectivePrice.value, ...statColumns(wild, mut)
@@ -1359,6 +1379,7 @@
                 });
 
                 watch(activeGroupId, () => {
+                    withoutMutations.value = false;
                     priceOffset.value = 0;
                     selectedPriceMode.value = 'min';
                 });
@@ -1370,6 +1391,7 @@
                     showAcceptModal, showNewSpeciesModal, editMode, pendingDino, newSpeciesForm,
                     pendingLevelSum, availableSpeciesList, availableVariantsForPending,
                     activeBest,
+                    STAT_KEYS, withoutMutations, hasMutations, offerBest, offerLevel,
                     sortedGroups,
                     priceRound,
                     setPriceRound,

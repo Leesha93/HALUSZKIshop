@@ -257,7 +257,7 @@
                             <h4 class="font-black text-white tracking-tighter leading-snug uppercase group-hover:text-[#d4a358] transition-colors text-center px-0.5 dino-name" 
                                 :title="dino.name">
                                 <!-- Wariant: cała nazwa (np. TEK REX) w jednej pigułce w kolorze wariantu -->
-                                <span v-if="splitVariant(dino.name).label" class="variant-pill fit-name" :style="{ '--v': splitVariant(dino.name).color }">{{ splitVariant(dino.name).label }} <span>{{ breakableName(splitVariant(dino.name).name) }}</span></span>
+                                <span v-if="splitVariant(dino.name).label" class="variant-pill fit-name" :style="{ '--v': splitVariant(dino.name).color }"><!-- pojedyncza litera (S, X, R) nigdy nie zostaje sama w linijce --><template v-if="splitVariant(dino.name).label.length === 1">{{ splitVariant(dino.name).label }}&nbsp;{{ breakableName(splitVariant(dino.name).name) }}</template><template v-else>{{ splitVariant(dino.name).label }} <span>{{ breakableName(splitVariant(dino.name).name) }}</span></template></span>
                                 <span v-else class="fit-name">{{ breakableName(splitVariant(dino.name).name) }}</span>
                             </h4>
                             <div class="flex flex-wrap items-center justify-center gap-x-1.5 text-xs sm:text-sm uppercase font-extrabold text-[#b89f7a] opacity-85 mt-1">
@@ -338,7 +338,7 @@
                             <!-- Name in Card (same size for every creature) -->
                             <div class="w-full text-center z-10 mt-2 px-1">
                                 <h2 class="font-black text-white uppercase tracking-tight leading-tight break-words text-lg">
-                                    <span v-if="splitVariant(selectedDino.name).label" class="variant-pill" :style="{ '--v': splitVariant(selectedDino.name).color }">{{ splitVariant(selectedDino.name).label }} {{ breakableName(splitVariant(selectedDino.name).name) }}</span>
+                                    <span v-if="splitVariant(selectedDino.name).label" class="variant-pill" :style="{ '--v': splitVariant(selectedDino.name).color }">{{ splitVariant(selectedDino.name).label }}{{ splitVariant(selectedDino.name).label.length === 1 ? '\u00A0' : ' ' }}{{ breakableName(splitVariant(selectedDino.name).name) }}</span>
                                     <template v-else>{{ breakableName(splitVariant(selectedDino.name).name) }}</template>
                                 </h2>
                             </div>

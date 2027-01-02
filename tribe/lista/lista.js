@@ -108,10 +108,11 @@ function startApp(me, speciesRows, offerRows) {
             const offerRowsShown = computed(() => !grouped.value
                 ? shownOffers.value.map(o => ({ key: o.id, o }))
                 : groups.value.flatMap(group => [{ key: 'g ' + group.name, group }, ...(isOpen(group.name) ? variantRows(group) : [])]));
-            // Przed każdym wariantem (poza standardem) wiersz z jego etykietą
+            // Przed każdym wariantem wiersz z jego etykietą; na liście ma ją też standard
+            const tag = dinek => { const v = splitVariant(dinek); return v.label ? v : { ...v, label: 'Standard', color: '#d4a358' }; };
             const variantRows = group => group.list.flatMap((o, i) => {
-                const v = splitVariant(o.dinek);
-                const first = v.label && (!i || splitVariant(group.list[i - 1].dinek).variant !== v.variant);
+                const v = tag(o.dinek);
+                const first = (!i || splitVariant(group.list[i - 1].dinek).variant !== v.variant);
                 return [...(first ? [{ key: `v ${group.name} ${v.variant}`, sub: { ...v, count: group.list.filter(x => splitVariant(x.dinek).variant === v.variant).length } }] : []), { key: o.id, o }];
             });
             const toggleGroup = name => { if (!opened.delete(name)) opened.add(name); };
@@ -302,7 +303,7 @@ function startApp(me, speciesRows, offerRows) {
 
             return {
                 STAT_KEYS, level, isAdmin, tab, search, busy, message, shownSpecies, speciesNames, variantsOf,
-                OFFER_TYPES, DLC_NAMES, VARIANTS, splitVariant, formVariants, pickVariant, pickSpecies, offers, shownOffers, filters, grouped, sort, sortBy, dlcNames, filtering, clearFilters, offerRowsShown, isOpen, toggleGroup, allOpen, toggleAll, edit, editPrice, savePrice, copyOffer, offerForm, openOffer, offerFromDino, mustNeuter, tooCheap, priceText, price, priceRound, pickPrice, setPriceRound, adjustPrice, saveOffer, removeOffer, baseSaddle,
+                OFFER_TYPES, DLC_NAMES, VARIANTS, splitVariant, tag, formVariants, pickVariant, pickSpecies, offers, shownOffers, filters, grouped, sort, sortBy, dlcNames, filtering, clearFilters, offerRowsShown, isOpen, toggleGroup, allOpen, toggleAll, edit, editPrice, savePrice, copyOffer, offerForm, openOffer, offerFromDino, mustNeuter, tooCheap, priceText, price, priceRound, pickPrice, setPriceRound, adjustPrice, saveOffer, removeOffer, baseSaddle,
                 speciesForm, openSpecies, saveSpecies, removeSpecies, icons, knownIcon
             };
         }

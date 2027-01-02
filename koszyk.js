@@ -60,6 +60,17 @@ function useKoszyk({ showToast, formatPrice }) {
     const cartNick = ref('');
     const cartTrap = ref('');
     const cartConfirm = ref(false);
+    const nickInput = ref(null);
+    const nickError = ref('');
+    watch(cartNick, () => { nickError.value = ''; });
+    // Te same zasady co w funkcji `zamowienie`, żeby błąd wyszedł przed potwierdzeniem
+    const checkNick = nick => {
+        if (!nick) return 'Bez nicku nie wyślemy zamówienia. Wpisz swój nick z Discorda.';
+        if (nick.length < 2 || nick.length > 32 || /[`@<>]|:\/\/|discord\.gg/i.test(nick)) {
+            return 'Wpisz nick z Discorda (2–32 znaki, bez @ i linków).';
+        }
+        return '';
+    };
     const cartSending = ref(false);
     const cartError = ref('');
     const cartDone = ref(null); // { numer, wyslano }
@@ -132,8 +143,9 @@ function useKoszyk({ showToast, formatPrice }) {
     const askConfirm = () => {
         if (cartSending.value || !cart.value.length) return;
         changed();
-        if (cartNick.value.trim().length < 2) {
-            cartError.value = 'Wpisz swój nick z Discorda.';
+        nickError.value = checkNick(cartNick.value.trim());
+        if (nickError.value) {
+            nickInput.value?.focus();
             return;
         }
         cartConfirm.value = true;
@@ -175,7 +187,7 @@ function useKoszyk({ showToast, formatPrice }) {
     };
 
     return {
-        PICKUP, isCustomItem, pickupTime, cartConfirm, cartCustom, askConfirm,
+        PICKUP, isCustomItem, pickupTime, cartConfirm, cartCustom, askConfirm, nickInput, nickError,
         cart, cartOpen, cartNick, cartTrap, cartSending, cartError, cartDone, cartCount, cartTotal,
         priceRange, cartItemInfo, addToCart, changeQty, removeFromCart, copyCart, sendOrder,
         ...mine, showStatus

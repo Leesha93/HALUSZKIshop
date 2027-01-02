@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transakcje | Strefa tribu</title>
+    <meta name="theme-color" content="#d4a358">
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/png" href="../../ui/raw.png">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../app.css">
+    <link rel="stylesheet" href="../banner.css">
+    <link rel="stylesheet" href="transakcje.css">
+</head>
+<body class="custom-scrollbar">
+    <header class="banner">
+        <a class="banner-brand" href="../../">
+            <img src="../../ui/raw.png" alt="Sklepik">
+            <span>
+                <span class="banner-name">HALUSZKI<b>tribe</b></span>
+                <span class="banner-sub">Mroczne Zakamarki</span>
+            </span>
+        </a>
+        <h1 class="banner-page">Transakcje</h1>
+        <nav class="banner-actions">
+            <a href="../lista/" class="banner-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Oferty sklepiku</a>
+            <a href="../" class="banner-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>Strefa tribu</a>
+        </nav>
+    </header>
+
+    <p id="boot">Wczytuję…</p>
+
+    <main id="app" hidden>
+        <div class="filters">
+            <input id="search" type="search" placeholder="Szukaj po nicku, dino albo numerze" aria-label="Szukaj">
+            <select id="status" aria-label="Status">
+                <option value="">Każdy status</option>
+                <option value="nowe">Nowe</option>
+                <option value="przygotowane">Przygotowane</option>
+                <option value="zrealizowane">Zrealizowane</option>
+                <option value="anulowane">Anulowane</option>
+            </select>
+            <select id="month" aria-label="Miesiąc"><option value="">Każdy miesiąc</option></select>
+        </div>
+        <p id="summary" role="status"></p>
+        <div class="glass table-wrap custom-scrollbar">
+            <table>
+                <thead><tr><th>Nr</th><th>Data</th><th>Nick</th><th>Dino</th><th class="right">Kwota (DD)</th><th>Status</th></tr></thead>
+                <tbody id="rows"></tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="../supabase-js.min.js"></script>
+    <script src="../../supabase_data.js"></script>
+    <script src="../common.js"></script>
+    <script src="transakcje.js"></script>
+</body>
+</html>

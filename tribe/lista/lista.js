@@ -63,13 +63,13 @@ function startApp(me, speciesRows, offerRows) {
             const speciesRow = o => byId.value.get(o.gatunek_id) ?? speciesByName.value.get(nameKey(o.dinek));
             // Gatunek oferty (bez wariantu), po nim grupujemy. Nazwy spoza słownika tracą tylko końcówkę wariantu.
             const speciesOf = o => speciesRow(o)?.gatunek ?? splitVariant(clean(o.dinek)).name;
-            const filters = reactive({ typ: '', wariant: '', dlc: '', kastrat: '', siodlo: '' });
+            const filters = reactive({ typ: '', wariant: '', dlc: '', kastrat: '', siodlo: '', mutacje: '' });
             const grouped = ref(true);
             const sort = reactive({ key: 'dinek', desc: false });
             const opened = reactive(new Set());
             const dlcNames = computed(() => [...new Set(offers.value.map(o => o.dlc).filter(Boolean))].sort());
-            const filtering = computed(() => !!(clean(search.value) || filters.typ || filters.wariant || filters.dlc || filters.kastrat || filters.siodlo));
-            const clearFilters = () => { search.value = ''; filters.typ = filters.wariant = filters.dlc = filters.kastrat = filters.siodlo = ''; };
+            const filtering = computed(() => !!(clean(search.value) || filters.typ || filters.wariant || filters.dlc || filters.kastrat || filters.siodlo || filters.mutacje));
+            const clearFilters = () => { search.value = ''; filters.typ = filters.wariant = filters.dlc = filters.kastrat = filters.siodlo = filters.mutacje = ''; };
             const sortBy = key => {
                 if (sort.key === key) sort.desc = !sort.desc;
                 else Object.assign(sort, { key, desc: key !== 'dinek' && key !== 'typ' }); // liczby od największych
@@ -90,6 +90,7 @@ function startApp(me, speciesRows, offerRows) {
                 && (!filters.typ || o.typ === filters.typ)
                 && (!filters.wariant || (splitVariant(o.dinek).variant || '-') === filters.wariant)
                 && (!filters.dlc || (filters.dlc === '-' ? !o.dlc : o.dlc === filters.dlc))
+                && (!filters.mutacje || hasMutations(o, filters.mutacje))
                 && (!filters.kastrat || !!o.kastrat === (filters.kastrat === 'tak'))
                 && (!filters.siodlo || !!o.siodlo_max === (filters.siodlo === 'tak'))).sort(compare));
             const groups = computed(() => {
@@ -148,6 +149,10 @@ function startApp(me, speciesRows, offerRows) {
 
             // Siodło max z bazy: jeśli oferta bez mutacji ma je, mają je też wszystkie mutacje tego dino (i wariantu)
             const isMutated = o => COLUMNS.some(c => c.startsWith('mut_') && o[c] > 0);
+            // Filtr mutacji: „tak”, „nie” albo progi, np. „160,162” (któraś statystyka ma dokładnie tyle)
+            const hasMutations = (o, wanted) => wanted === 'tak' || wanted === 'nie'
+                ? isMutated(o) === (wanted === 'tak')
+                : wanted.split(',').some(n => STAT_KEYS.some(k => o['mut_' + k.toLowerCase()] === Number(n)));
             const sameName = dinek => offers.value.filter(o => nameKey(o.dinek) === nameKey(dinek));
             const baseSaddle = computed(() => !!offerForm.value && isMutated(offerForm.value)
                 && sameName(offerForm.value.dinek).some(o => o.id !== offerForm.value.id && !isMutated(o) && o.siodlo_max));
@@ -356,6 +361,21 @@ function startApp(me, speciesRows, offerRows) {
         }
     }).mount('#app');
 }
+
+// Przypięty nagłówek tabeli ofert (style w index.html). Na telefonie baner się nie przykleja, więc nagłówek idzie na samą górę.
+function pinHead() {
+    const box = document.getElementById('oferty-tabela');
+    if (!box) return;
+    const banner = document.querySelector('.banner');
+    const top = getComputedStyle(banner).position === 'sticky' ? banner.offsetHeight : 0;
+    const table = box.querySelector('table');
+    box.style.setProperty('--banner-h', `${top}px`);
+    box.classList.toggle('fits', table.offsetWidth <= box.clientWidth);
+    const max = table.offsetHeight - table.tHead.offsetHeight;
+    box.style.setProperty('--head-y', `${Math.max(0, Math.min(top - box.getBoundingClientRect().top, max))}px`);
+}
+addEventListener('scroll', pinHead, { passive: true });
+new ResizeObserver(pinHead).observe(document.body);
 
 requireMember()
     .then(async me => startApp(me, ...await Promise.all([loadSpecies(), loadAll('oferty', '*')])))

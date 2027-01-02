@@ -17,6 +17,14 @@
     <style>
         .field { width: 100%; padding: 10px 12px; border-radius: 12px; background: #14100c; border: 1px solid rgba(212,163,88,.3); color: #fff; font-size: 14px; }
         .field:focus { outline: none; border-color: #d4a358; }
+        /* Nagłówki oferty zostają pod banerem. Gdy tabela mieści się w oknie, robi to samo sticky;
+           gdy trzeba ją przewijać w bok, sticky nie działa i nagłówek przesuwa pinHead() z lista.js */
+        #oferty-tabela thead th { background: #221a14; }
+        #oferty-tabela thead th:first-child { border-top-left-radius: 15px; }
+        #oferty-tabela thead th:last-child { border-top-right-radius: 15px; }
+        #oferty-tabela.fits { overflow: visible; }
+        #oferty-tabela.fits thead th { position: sticky; top: var(--banner-h, 0px); z-index: 20; }
+        #oferty-tabela:not(.fits) thead { position: relative; z-index: 20; transform: translateY(var(--head-y, 0px)); }
         .lbl { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; color: #a68d60; }
     </style>
 </head>
@@ -59,6 +67,7 @@
                 <select v-model="filters.typ" class="field !w-auto" aria-label="Filtr typu"><option value="">Każdy typ</option><option v-for="t in OFFER_TYPES" :key="t">{{ t }}</option></select>
                 <select v-model="filters.wariant" class="field !w-auto" aria-label="Filtr wariantu"><option value="">Każdy wariant</option><option value="-">Standard</option><option v-for="(v, code) in VARIANTS" :key="code" :value="code">{{ v.label }}</option></select>
                 <select v-model="filters.dlc" class="field !w-auto" aria-label="Filtr DLC"><option value="">Każde DLC</option><option value="-">Bez DLC</option><option v-for="d in dlcNames" :key="d" :value="d">DLC {{ d }}</option></select>
+                <select v-model="filters.mutacje" class="field !w-auto" aria-label="Filtr mutacji"><option value="">Mutacje: wszystkie</option><option value="tak">Z mutacjami</option><option value="nie">Bez mutacji</option><option value="98">Mutacje 98</option><option value="160,162">Mutacje 160 i 162</option><option value="255">Mutacje 255</option></select>
                 <select v-model="filters.kastrat" class="field !w-auto" aria-label="Filtr kastratów"><option value="">Kastraty i nie</option><option value="tak">Tylko kastraty</option><option value="nie">Bez kastratów</option></select>
                 <select v-model="filters.siodlo" class="field !w-auto" aria-label="Filtr siodła"><option value="">Siodło: każde</option><option value="tak">Z siodłem max</option><option value="nie">Bez siodła max</option></select>
                 <button v-if="filtering" @click="clearFilters" class="underline px-2 py-1 text-[#d4a358]">Wyczyść filtry</button>
@@ -66,7 +75,7 @@
                 <button v-if="grouped && !filtering" @click="toggleAll" class="btn-secondary px-4 py-2 rounded-xl">{{ allOpen ? 'Zwiń wszystkie' : 'Rozwiń wszystkie' }}</button>
             </div>
             <p class="text-sm text-[#a68d60]">Ofert: {{ shownOffers.length }} z {{ offers.length }}. Klienci widzą każdą zmianę od razu. W kolumnie Minimalna jest cena z kalkulatora, a pod nią różnica względem Waszej. <span class="edit-only">Kliknij cenę, żeby ją zmienić.</span> Kliknij nagłówek kolumny, żeby posortować. „Minimalna” sortuje po różnicy: najpierw największa nadwyżka, po drugim kliknięciu braki i najmniejsza.<strong v-if="pending" class="text-white" role="status"> Liczę ceny minimalne, zostało: {{ pending }}.</strong></p>
-            <div class="glass rounded-2xl overflow-x-auto custom-scrollbar">
+            <div id="oferty-tabela" class="glass rounded-2xl overflow-x-auto custom-scrollbar">
                 <table class="w-full text-sm">
                     <thead class="text-[#a68d60] text-xs">
                         <tr>
@@ -226,6 +235,6 @@
     </div>
     </div>
 
-    <script src="lista.js?v=3"></script>
+    <script src="lista.js?v=4"></script>
 </body>
 </html>

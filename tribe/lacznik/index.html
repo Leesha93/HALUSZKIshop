@@ -94,6 +94,7 @@
                                     <span v-if="group.variant" :class="['text-[10px] font-black uppercase tracking-wider', activeGroupId === group.id ? 'text-[#14100c]/80' : 'text-[#d4a358]']">
                                         {{ group.variant }}
                                     </span>
+                                    <span v-if="addedGroups.has(group.id)" :class="['text-[10px] font-black uppercase tracking-wider', activeGroupId === group.id ? 'text-emerald-900' : 'text-emerald-400']" title="Połączenie tego dino jest w sklepiku">✓ dodane</span>
                                 </div>
                             </div>
 
@@ -244,6 +245,7 @@
                                     <td class="py-2.5 px-3 text-center text-[#a68d60] num text-[10px]">{{ idx + 1 }}</td>
                                     <td class="py-2.5 px-3 font-bold text-white text-sm whitespace-nowrap">
                                         <span>{{ specimen.name }}</span>
+                                        <span v-if="offerFor(activeGroup.id, specimen)" class="ml-2 inline-block text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300" title="Dino z takimi statami jest w sklepiku">dodane</span>
                                     </td>
                                     <td class="py-2.5 px-2 text-center">
                                         <span v-if="specimen.sex === 'M'" class="text-blue-400 font-black text-xl leading-none" title="Samiec (M)">♂</span>
@@ -376,6 +378,8 @@
                                     <app-icon name="calculator" class="w-5 h-5"></app-icon>
                                 </div>
                                 <div>
+                                    <span v-if="activeOffer" class="mb-1 inline-block text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300" title="To połączenie jest już w sklepiku">dodane</span>
+                                    <span v-if="activeOffer" class="ml-2 text-xs text-emerald-300 num">w sklepiku za {{ formatPrice(activeOffer.cena) }} DD</span>
                                     <h3 class="text-sm font-black uppercase tracking-wide text-white">Wycena połączenia <span v-if="hasMutations && withoutMutations">bez mutacji</span> <span class="text-amber-400 num">{{ offerLevel }} LVL</span></h3>
                                     <p class="text-xs text-[#a68d60]">
                                         <span v-if="priceStatus === 'ok'" class="text-emerald-400">Ceny z kalkulatora serwera</span>
@@ -669,7 +673,7 @@
             return reg;
         }
 
-        const startApp = (me, species, dinoRows) => {
+        const startApp = (me, species, dinoRows, offerRows) => {
         const app = createApp({
 
             setup() {
@@ -865,6 +869,16 @@
                     ? calculateBest({ specimens: activeGroup.value.specimens.map(s => ({ stats: s.stats })) })
                     : activeBest.value);
                 const offerLevel = computed(() => combinedLevel(offerBest.value));
+
+                // "Dodane": w sklepiku jest oferta tego gatunku z takimi samymi statami. Usunięta oferta zabiera oznaczenie.
+                const offers = ref(offerRows);
+                const offerKey = (speciesId, stats, mut) => JSON.stringify([speciesId, ...Object.values(statColumns(stats, mut))]);
+                const offersByKey = computed(() => new Map(offers.value.map(o => [JSON.stringify([o.gatunek_id, ...Object.keys(statColumns()).map(c => Number(o[c]) || 0)]), o])));
+                const offerFor = (speciesId, d) => offersByKey.value.get(offerKey(speciesId, d.stats || d.wild, d.mut));
+                const activeOffer = computed(() => activeGroup.value && offerLevel.value ? offerFor(activeGroup.value.id, offerBest.value) : null);
+                const addedGroups = computed(() => new Set(speciesGroups.value.filter(g => g.specimens.length && (
+                    offerFor(g.id, calculateBest(g)) || offerFor(g.id, calculateBest({ specimens: g.specimens.map(s => ({ stats: s.stats })) }))
+                )).map(g => g.id)));
 
                 // Wycena aktywnego gatunku
                 const activePricing = computed(() => {
@@ -1237,11 +1251,12 @@
                 let loadNumber = 0;
                 const reload = async () => {
                     const number = ++loadNumber;
-                    const fresh = await loadAll('dino', '*');
+                    const [fresh, freshOffers] = await Promise.all([loadAll('dino', '*'), loadAll('oferty', '*')]);
                     if (number !== loadNumber) return;
                     // ktoś mógł dodać nowy gatunek
                     if (fresh.some(d => !species.some(g => g.id === d.gatunek_id))) species.splice(0, species.length, ...await loadSpecies());
                     if (JSON.stringify(fresh) !== JSON.stringify(rows.value)) rows.value = fresh;
+                    if (JSON.stringify(freshOffers) !== JSON.stringify(offers.value)) offers.value = freshOffers;
                     buildGroups();
                 };
 
@@ -1391,6 +1406,7 @@
                     showAcceptModal, showNewSpeciesModal, editMode, pendingDino, newSpeciesForm,
                     pendingLevelSum, availableSpeciesList, availableVariantsForPending,
                     activeBest,
+                    offerFor, activeOffer, addedGroups,
                     STAT_KEYS, withoutMutations, hasMutations, offerBest, offerLevel,
                     sortedGroups,
                     priceRound,
@@ -1433,7 +1449,7 @@
         app.mount('#app');
         };
 
-        requireMember().then(async me => startApp(me, ...await Promise.all([loadSpecies(), loadAll('dino', '*')]))).catch(showBootError);
+        requireMember().then(async me => startApp(me, ...await Promise.all([loadSpecies(), loadAll('dino', '*'), loadAll('oferty', '*')]))).catch(showBootError);
 
     </script>
 </body>

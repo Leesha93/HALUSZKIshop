@@ -34,7 +34,7 @@
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=9">
+    <link rel="stylesheet" href="style.css?v=10">
     <link rel="stylesheet" href="tribe/banner.css?v=3">
 </head>
 <body class="antialiased selection:bg-[#d4a358] selection:text-[#110e0a]">
@@ -683,58 +683,19 @@
         <!-- KOSZYK (panel z prawej)                    -->
         <!-- ========================================== -->
         <div v-if="cartOpen" class="fixed inset-0 z-[60] bg-black/60" @click.self="cartOpen = false">
-            <aside class="absolute inset-y-0 right-0 w-full sm:w-[420px] flex flex-col bg-[#17110d] sm:border-l sm:border-[#d4a358]"
-                   role="dialog" aria-modal="true" aria-label="Koszyk">
+            <aside class="absolute inset-y-0 right-0 w-full sm:w-[var(--panel)] flex flex-col bg-[#17110d] sm:border-l sm:border-[#d4a358]"
+                   role="dialog" aria-modal="true" aria-label="Koszyk" :style="{ '--panel': panelWidth + 'px' }">
+                <div class="panel-grip" role="separator" aria-orientation="vertical" aria-label="Szerokość panelu: przeciągnij lub użyj strzałek" tabindex="0"
+                     @pointerdown="gripDown" @pointermove="gripMove" @pointerup="gripUp" @pointercancel="gripUp"
+                     @keydown.left.prevent="setPanel(panelWidth + 40)" @keydown.right.prevent="setPanel(panelWidth - 40)"><span></span></div>
                 <div class="flex items-center justify-between px-5 py-3.5 border-b border-[#d4a358]/25">
                     <h2 class="text-xl font-black text-white">Koszyk <span class="text-[#d4a358]">({{ cartCount }})</span></h2>
                     <button @click="cartOpen = false" type="button" aria-label="Zamknij koszyk"
                             class="w-11 h-11 rounded-xl border border-[#d4a358]/25 text-white text-2xl leading-none">&times;</button>
                 </div>
 
-                <!-- Potwierdzenie przed wysłaniem -->
-                <template v-if="cartConfirm && cart.length">
-                    <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3">
-                        <h3 class="text-base font-black text-white">Potwierdź zamówienie</h3>
-                        <div class="text-sm text-[#b89f7a]">Nick: <strong class="text-white break-all">{{ cartNick.trim() }}</strong></div>
-                        <div v-for="item in cart" :key="item.id" class="p-3.5 rounded-2xl bg-[#221a13] border border-[#d4a358]/25">
-                            <div class="font-black text-white break-words">{{ item.ile }}× {{ item.dino }}</div>
-                            <div class="text-xs text-[#b89f7a]">{{ cartItemInfo(item) }}</div>
-                            <div class="flex justify-between items-baseline gap-2 mt-1.5">
-                                <span class="text-xs font-bold" :class="isCustomItem(item) ? 'text-amber-400' : 'text-emerald-400'">{{ isCustomItem(item) ? 'Custom' : 'Gotowy wariant' }}: {{ pickupTime(isCustomItem(item)) }}</span>
-                                <span class="font-black text-[#d4a358] tabular-nums">{{ priceRange(item.min * item.ile, item.sug * item.ile) }}</span>
-                            </div>
-                        </div>
-                        <div class="p-4 rounded-2xl border border-[#d4a358] bg-[#d4a358]/10 text-sm font-bold text-white space-y-2">
-                            <p>📍 {{ PICKUP }}</p>
-                            <p>⏱️ Czas realizacji całego zamówienia: {{ pickupTime(cartCustom) }}.</p>
-                        </div>
-                    </div>
-                    <form @submit.prevent="sendOrder" class="px-5 pt-4 pb-5 space-y-3 border-t border-[#d4a358]/25 bg-[#1a140f]">
-                        <div class="flex justify-between items-baseline gap-3">
-                            <span class="text-xs font-black uppercase tracking-wider text-[#b89f7a]">Suma</span>
-                            <span class="text-2xl font-black text-[#d4a358] tabular-nums text-right">{{ cartTotal }}</span>
-                        </div>
-                        <p v-if="cartError" role="alert" class="text-sm font-bold text-rose-400">{{ cartError }}</p>
-                        <button type="submit" :disabled="cartSending" class="btn-cta-gold w-full py-3.5 rounded-2xl text-base font-black">
-                            {{ cartSending ? 'Wysyłam…' : 'Potwierdzam zamówienie' }}
-                        </button>
-                        <button @click="cartConfirm = false" :disabled="cartSending" type="button" class="w-full py-3 rounded-xl bg-white/5 hover:bg-white/10 text-[#b89f7a] text-sm font-bold">
-                            Wróć do koszyka
-                        </button>
-                        <button v-if="cartError" @click="copyCart" type="button" class="w-full py-3 rounded-xl border border-[#d4a358] text-[#d4a358] text-sm font-bold">
-                            Kopiuj zamówienie na Discord
-                        </button>
-                    </form>
-                </template>
-
-                <div v-show="!cartConfirm" class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3">
-                    <div v-if="cartDone" class="p-4 rounded-2xl border text-sm font-bold"
-                         :class="cartDone.wyslano ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-amber-500/10 border-amber-500/30 text-amber-300'">
-                        <template v-if="cartDone.wyslano">Zamówienie wysłane. Odezwiemy się na Discordzie. {{ PICKUP }}</template>
-                        <template v-else>Zamówienie zapisane, ale bot nie dostarczył wiadomości. Skopiuj je i wyślij na Discordzie.</template>
-                        <button @click="showStatus" type="button" class="block min-h-[44px] underline font-black">Zobacz status</button>
-                    </div>
-                    <p v-else-if="!cart.length" class="text-center text-sm text-[#b89f7a] py-10">Koszyk jest pusty.</p>
+                <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3">
+                    <p v-if="!cart.length" class="text-center text-sm text-[#b89f7a] py-10">Koszyk jest pusty.</p>
 
                     <div v-for="item in cart" :key="item.id" class="p-3.5 rounded-2xl bg-[#221a13] border border-[#d4a358]/25 space-y-2.5">
                         <div class="flex items-center gap-3">
@@ -760,7 +721,7 @@
                     </div>
                 </div>
 
-                <form v-if="cart.length && !cartConfirm" @submit.prevent="askConfirm" class="px-5 pt-4 pb-5 space-y-3 border-t border-[#d4a358]/25 bg-[#1a140f]">
+                <form v-if="cart.length" @submit.prevent="askConfirm" class="px-5 pt-4 pb-5 space-y-3 border-t border-[#d4a358]/25 bg-[#1a140f]">
                     <div class="flex justify-between items-baseline gap-3">
                         <span class="text-xs font-black uppercase tracking-wider text-[#b89f7a]">Suma</span>
                         <span class="text-2xl font-black text-[#d4a358] tabular-nums text-right">{{ cartTotal }}</span>
@@ -784,11 +745,91 @@
         </div>
 
         <!-- ========================================== -->
+        <!-- KARTA NA ŚRODKU: potwierdzenie i wysłane    -->
+        <!-- ========================================== -->
+        <div v-if="cartConfirm && cart.length" class="fixed inset-0 z-[70] bg-black/80 flex items-center justify-center p-4" @click.self="!cartSending && (cartConfirm = false)">
+            <form @submit.prevent="sendOrder" role="dialog" aria-modal="true" aria-label="Potwierdź zamówienie"
+                  class="w-full max-w-[480px] max-h-full flex flex-col rounded-3xl bg-[#17110d] border-2 border-[#d4a358] shadow-2xl overflow-hidden">
+                <div class="px-5 pt-3 sm:pt-5 pb-2 sm:pb-3 text-center border-b border-[#d4a358]/25">
+                    <h2 class="text-2xl font-black text-white">Prawie gotowe!</h2>
+                    <p class="text-sm text-[#b89f7a] mt-1">Sprawdź, czy wszystko się zgadza.</p>
+                    <div class="text-sm text-[#b89f7a] mt-1">Nick: <strong class="text-white break-all">{{ cartNick.trim() }}</strong></div>
+                </div>
+                <div class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-3 sm:py-4 space-y-2 sm:space-y-3">
+                    <div v-for="item in cart" :key="item.id" class="p-2.5 sm:p-3.5 rounded-2xl bg-[#221a13] border border-[#d4a358]/25">
+                        <div class="font-black text-white break-words">{{ item.ile }}× {{ item.dino }}</div>
+                        <div class="text-xs text-[#b89f7a]">{{ cartItemInfo(item) }}</div>
+                        <div class="flex justify-between items-baseline gap-2 mt-1.5">
+                            <span class="text-xs font-bold" :class="isCustomItem(item) ? 'text-amber-400' : 'text-emerald-400'">{{ isCustomItem(item) ? 'Custom' : 'Gotowy wariant' }}: {{ pickupTime(isCustomItem(item)) }}</span>
+                            <span class="font-black text-[#d4a358] tabular-nums">{{ priceRange(item.min * item.ile, item.sug * item.ile) }}</span>
+                        </div>
+                    </div>
+                    <div class="p-3 sm:p-4 rounded-2xl border border-[#d4a358]/50 bg-[#d4a358]/10 text-center">
+                        <div class="text-xs font-black uppercase tracking-wide sm:tracking-[0.2em] text-[#b89f7a]">📍 Czekamy na Ciebie na mapie</div>
+                        <div class="text-2xl font-black text-[#d4a358] mt-1">Ragnarok</div>
+                        <div class="text-xs text-[#b89f7a] mt-1.5">Twoje zamówienie wyda Ci</div>
+                        <div class="flex flex-wrap justify-center gap-1.5 mt-1.5">
+                            <a v-for="kto in PICKUP_PEOPLE" :key="kto.id" :href="'https://discord.com/users/' + kto.id" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-full bg-[#221a13] border border-[#d4a358]/40 text-xs sm:text-sm font-black text-white inline-flex items-center min-h-[36px] underline decoration-[#d4a358] underline-offset-2 hover:border-[#d4a358]">{{ kto.nazwa }}</a>
+                        </div>
+                        <div class="mt-2.5 pt-2.5 border-t border-[#d4a358]/25 text-sm text-[#b89f7a]">⏱️ Przygotujemy wszystko w <strong class="text-white whitespace-nowrap">{{ pickupTime(cartCustom) }}</strong></div>
+                    </div>
+                </div>
+                <div class="px-5 pt-3 sm:pt-4 pb-3 sm:pb-5 space-y-2 sm:space-y-3 border-t border-[#d4a358]/25 bg-[#1a140f]">
+                    <div class="flex justify-between items-baseline gap-3">
+                        <span class="text-xs font-black uppercase tracking-wider text-[#b89f7a]">Suma</span>
+                        <span class="text-2xl font-black text-[#d4a358] tabular-nums text-right">{{ cartTotal }}</span>
+                    </div>
+                    <p v-if="cartError" role="alert" class="text-sm font-bold text-rose-400">{{ cartError }}</p>
+                    <button type="submit" :disabled="cartSending" class="btn-cta-gold w-full py-3 sm:py-3.5 rounded-2xl text-base font-black">
+                        {{ cartSending ? 'Wysyłam…' : 'Zamawiam!' }}
+                    </button>
+                    <button @click="cartConfirm = false" :disabled="cartSending" type="button" class="w-full py-2.5 sm:py-3 rounded-xl bg-white/5 hover:bg-white/10 text-[#b89f7a] text-sm font-bold">
+                        Wróć do koszyka
+                    </button>
+                    <button v-if="cartError" @click="copyCart" type="button" class="w-full py-3 rounded-xl border border-[#d4a358] text-[#d4a358] text-sm font-bold">
+                        Kopiuj zamówienie na Discord
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div v-if="cartDone" class="fixed inset-0 z-[70] bg-black/80 flex items-center justify-center p-4">
+            <div role="alertdialog" aria-modal="true" aria-label="Wynik wysłania"
+                 class="w-full max-w-[420px] max-h-full overflow-y-auto rounded-3xl bg-[#17110d] border-2 shadow-2xl px-6 py-7 text-center"
+                 :class="cartDone.wyslano ? 'border-emerald-400' : 'border-amber-400'">
+                <div class="mx-auto w-20 h-20 rounded-full flex items-center justify-center text-5xl font-black"
+                     :class="cartDone.wyslano ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'">{{ cartDone.wyslano ? '✓' : '!' }}</div>
+                <h2 class="text-2xl font-black text-white mt-4">{{ cartDone.wyslano ? 'Dziękujemy za zamówienie!' : 'Wyślij je sam na Discordzie' }}</h2>
+                <template v-if="cartDone.wyslano">
+                    <p class="text-sm text-[#b89f7a] mt-2">Haluszki biorą się do roboty 🦖<br>Napiszemy do Ciebie na Discordzie.</p>
+                    <div class="mt-4 p-3 sm:p-4 rounded-2xl border border-[#d4a358]/50 bg-[#d4a358]/10 text-center">
+                        <div class="text-xs font-black uppercase tracking-wide sm:tracking-[0.2em] text-[#b89f7a]">📍 Czekamy na Ciebie na mapie</div>
+                        <div class="text-2xl font-black text-[#d4a358] mt-1">Ragnarok</div>
+                        <div class="text-xs text-[#b89f7a] mt-1.5">Twoje zamówienie wyda Ci</div>
+                        <div class="flex flex-wrap justify-center gap-1.5 mt-1.5">
+                            <a v-for="kto in PICKUP_PEOPLE" :key="kto.id" :href="'https://discord.com/users/' + kto.id" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-full bg-[#221a13] border border-[#d4a358]/40 text-xs sm:text-sm font-black text-white inline-flex items-center min-h-[36px] underline decoration-[#d4a358] underline-offset-2 hover:border-[#d4a358]">{{ kto.nazwa }}</a>
+                        </div>
+                        <div class="mt-2.5 pt-2.5 border-t border-[#d4a358]/25 text-sm text-[#b89f7a]">⏱️ Przygotujemy wszystko w <strong class="text-white whitespace-nowrap">{{ pickupTime(cartDone.custom) }}</strong></div>
+                    </div>
+                </template>
+                <p v-else class="text-sm text-[#b89f7a] mt-2">Zamówienie zapisane, ale bot nie dostarczył wiadomości. Skopiuj je i wyślij na Discordzie.</p>
+                <div class="mt-5 space-y-3">
+                    <button v-if="!cartDone.wyslano" @click="copyCart" type="button" class="btn-cta-gold w-full py-3.5 rounded-2xl text-base font-black">Kopiuj zamówienie na Discord</button>
+                    <button @click="cartDone = null; cartOpen = false" type="button" class="w-full py-3.5 rounded-2xl text-base font-black" :class="cartDone.wyslano ? 'btn-cta-gold' : 'bg-white/5 text-[#b89f7a]'">{{ cartDone.wyslano ? 'Super!' : 'Zamknij' }}</button>
+                    <button @click="cartDone = null; showStatus()" type="button" class="w-full min-h-[44px] underline text-[#d4a358] text-sm font-black">Zobacz status</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
         <!-- MOJE ZAMÓWIENIA (panel z prawej)            -->
         <!-- ========================================== -->
         <div v-if="mineOpen" class="fixed inset-0 z-[60] bg-black/60" @click.self="mineOpen = false">
-            <aside class="absolute inset-y-0 right-0 w-full sm:w-[420px] flex flex-col bg-[#17110d] sm:border-l sm:border-[#d4a358]"
-                   role="dialog" aria-modal="true" aria-label="Moje zamówienia">
+            <aside class="absolute inset-y-0 right-0 w-full sm:w-[var(--panel)] flex flex-col bg-[#17110d] sm:border-l sm:border-[#d4a358]"
+                   role="dialog" aria-modal="true" aria-label="Moje zamówienia" :style="{ '--panel': panelWidth + 'px' }">
+                <div class="panel-grip" role="separator" aria-orientation="vertical" aria-label="Szerokość panelu: przeciągnij lub użyj strzałek" tabindex="0"
+                     @pointerdown="gripDown" @pointermove="gripMove" @pointerup="gripUp" @pointercancel="gripUp"
+                     @keydown.left.prevent="setPanel(panelWidth + 40)" @keydown.right.prevent="setPanel(panelWidth - 40)"><span></span></div>
                 <div class="flex items-center justify-between px-5 py-3.5 border-b border-[#d4a358]/25">
                     <h2 class="text-xl font-black text-white">Moje zamówienia</h2>
                     <button @click="mineOpen = false" type="button" aria-label="Zamknij moje zamówienia"
@@ -873,7 +914,7 @@
     <script src="ark_data.js"></script>
     <script src="shop_list_data.js"></script>
     <script src="supabase_data.js?v=3"></script>
-    <script src="koszyk.js?v=10"></script>
+    <script src="koszyk.js?v=11"></script>
     <script src="tribe_entry.js?v=2"></script>
     <script src="app.js?v=17"></script>
 </body>

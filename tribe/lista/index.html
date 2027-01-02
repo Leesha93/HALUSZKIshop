@@ -46,6 +46,7 @@
         <template v-if="tab === 'sklepik'">
             <div class="flex flex-wrap items-center gap-2 text-sm">
                 <select v-model="filters.typ" class="field !w-auto" aria-label="Filtr typu"><option value="">Każdy typ</option><option v-for="t in OFFER_TYPES" :key="t">{{ t }}</option></select>
+                <select v-model="filters.wariant" class="field !w-auto" aria-label="Filtr wariantu"><option value="">Każdy wariant</option><option value="-">Standard</option><option v-for="(v, code) in VARIANTS" :key="code" :value="code">{{ v.label }}</option></select>
                 <select v-model="filters.dlc" class="field !w-auto" aria-label="Filtr DLC"><option value="">Każde DLC</option><option value="-">Bez DLC</option><option v-for="d in dlcNames" :key="d" :value="d">DLC {{ d }}</option></select>
                 <select v-model="filters.kastrat" class="field !w-auto" aria-label="Filtr kastratów"><option value="">Kastraty i nie</option><option value="tak">Tylko kastraty</option><option value="nie">Bez kastratów</option></select>
                 <select v-model="filters.siodlo" class="field !w-auto" aria-label="Filtr siodła"><option value="">Siodło: każde</option><option value="tak">Z siodłem max</option><option value="nie">Bez siodła max</option></select>
@@ -75,8 +76,12 @@
                                     <span class="text-[#a68d60] text-xs num">ofert: {{ row.group.list.length }} · {{ row.group.prices }} DD</span>
                                 </button>
                             </td>
+                            <td v-else-if="row.sub" colspan="12" class="px-3 pt-3 pb-1">
+                                <span class="inline-block rounded-lg px-3 py-0.5 text-xs font-black uppercase tracking-wider text-[#140f0b]" :style="{ background: row.sub.color }">{{ row.sub.label }}</span>
+                                <span class="text-[#a68d60] text-xs num ml-2">ofert: {{ row.sub.count }}</span>
+                            </td>
                             <template v-else>
-                                <td class="p-3 whitespace-nowrap font-bold text-white">{{ row.o.dinek }}</td>
+                                <td class="p-3 whitespace-nowrap font-bold text-white" :title="row.o.dinek">{{ splitVariant(row.o.dinek).name }}<span v-if="splitVariant(row.o.dinek).label" class="ml-2 inline-block rounded-md px-2 text-xs font-black uppercase text-[#140f0b]" :style="{ background: splitVariant(row.o.dinek).color }">{{ splitVariant(row.o.dinek).label }}</span></td>
                                 <td class="p-3 text-right num font-bold text-[#d4a358] whitespace-nowrap">
                                     <form v-if="edit && edit.id === row.o.id" @submit.prevent="savePrice(row.o)" class="flex items-center justify-end gap-1">
                                         <input id="price-input" v-model.number="edit.cena" @keydown.esc="edit = null" type="number" min="1" max="10000000" :aria-label="'Cena ' + row.o.dinek" class="field num !w-28 !py-1 text-right">
@@ -128,9 +133,11 @@
             <form @submit.prevent="saveOffer" class="glass rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 flex flex-col gap-4" role="dialog" aria-modal="true">
                 <h2 class="text-lg font-black text-white">{{ offerForm.id ? 'Edytuj ofertę' : 'Dodaj ofertę' }}</h2>
                 <div class="grid sm:grid-cols-2 gap-3">
-                    <label><span class="lbl">Dino z wariantem, jak w sklepiku</span>
-                        <input v-model="offerForm.dinek" list="offer-names" class="field uppercase" maxlength="60" placeholder="np. REX-S" required>
-                        <datalist id="offer-names"><option v-for="n in offerNames" :key="n" :value="n"></option></datalist></label>
+                    <label><span class="lbl">Gatunek</span>
+                        <select v-model="offerForm.gatunek" @change="pickSpecies" class="field" required><option value="" disabled>Wybierz gatunek</option><option v-for="n in speciesNames" :key="n" :value="n">{{ n }}</option></select></label>
+                    <label><span class="lbl">Wariant</span>
+                        <select :value="offerForm.gatunek_id" @change="pickVariant(Number($event.target.value))" class="field" required><option v-for="g in formVariants" :key="g.id" :value="g.id">{{ g.wariant && g.wariant !== '(DLC)' ? g.wariant : 'Standard' }}</option></select>
+                        <span v-if="offerForm.dinek" class="text-xs text-[#a68d60]">W sklepiku: {{ offerForm.dinek }}. Brakuje dino? Dodaj je w zakładce Gatunki i warianty.</span></label>
                     <label><span class="lbl">Typ</span><select v-model="offerForm.typ" class="field" required><option value="" disabled>Wybierz typ</option><option v-for="t in OFFER_TYPES" :key="t">{{ t }}</option></select></label>
                     <label><span class="lbl">DLC</span>
                         <select v-model="offerForm.dlc" class="field"><option value="">Bez DLC</option>

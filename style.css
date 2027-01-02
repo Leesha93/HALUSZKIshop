@@ -281,5 +281,10 @@ body {
 .variant-pill { display: inline-block; max-width: 100%; color: var(--v); background: color-mix(in srgb, var(--v) 15%, transparent); border-radius: 14px; padding: 2px 7px; overflow-wrap: anywhere; word-spacing: .15em; }
 .variant-pill > span { display: inline-block; }
 
+/* Nazwa na karcie: czcionka maleje przy długich nazwach, żeby nie łamać słów w środku */
+.dino-name { container-type: inline-size; }
+.fit-name { --max: 12px; font-size: clamp(9px, calc((100cqw - 18px) / (var(--n) * .73)), var(--max)); overflow-wrap: anywhere; }
+@media (min-width: 640px) { .fit-name { --max: 15px; } .variant-pill.fit-name { --max: 13.5px; } }
+
 /* Przytrzymanie logo nie może otwierać menu telefonu ani zaznaczać napisu */
 .brand-logo { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }

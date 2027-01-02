@@ -151,22 +151,20 @@ const translateDLC = (dlc) => {
     return dlcMap[dlc] || dlc;
 };
 
-const hyphenateName = (name) => {
-    if (!name) return "";
-    const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    const rules = [
-        [/SAURUS/g, "SAU&#8203;RUS"], [/OSAUR/g, "O&#8203;SAUR"], [/THERIUM/g, "THE&#8203;RIUM"],
-        [/CERATOPS/g, "CE&#8203;RA&#8203;TOPS"], [/RAPTOR/g, "RAP&#8203;TOR"], [/TITAN/g, "TI&#8203;TAN"],
-        [/DONTO/g, "DON&#8203;TO"], [/DRACO/g, "DRA&#8203;CO"], [/GNATHUS/g, "GNA&#8203;THUS"]
-    ];
-    return name.split(' ').map(word => {
-        word = esc(word);
-        if (word.length <= 9) return word;
-        let result = word;
-        rules.forEach(([m, r]) => { result = result.replace(m, r); });
-        // dodatkowy bezpieczny punkt złamania po myślniku
-        return result.replace(/-/g, '-&#8203;');
-    }).join(' ');
+// Długość, pod którą dobierana jest czcionka nazwy na karcie: najdłuższe słowo, a z literą wariantu („S”) cała linia
+const fitLength = (label, name) => {
+    const longest = Math.max(...name.split(/\s+/).map(w => w.length));
+    return label.length === 1 ? Math.max(longest, name.length + 2) : longest;
+};
+
+// Wyszukiwarka: słowa w dowolnej kolejności, także "s rex", "tek giga" i pełne nazwy DLC
+const matchesSearch = (dino, query) => {
+    const words = query.toLowerCase().split(/[\s\-]+/).filter(Boolean);
+    const { label, name } = splitVariant(dino.name);
+    const text = [dino.name, label, name, translateType(dino.typ), dino.dlc, translateDLC(dino.dlc)].join(' ').toLowerCase();
+    const tokens = text.split(/[\s\-]+/);
+    // Pojedyncza litera obok innych słów to wariant (S, X, R), więc musi być osobnym słowem
+    return words.every(w => w.length === 1 && words.length > 1 ? tokens.includes(w) : text.includes(w));
 };
 
 // =========================================================
@@ -290,12 +288,7 @@ createApp({
 
             // 1. Wyszukiwarka
             if (searchQuery.value.trim()) {
-                const q = searchQuery.value.trim().toLowerCase();
-                list = list.filter(d => 
-                    d.name.toLowerCase().includes(q) || 
-                    translateType(d.typ).toLowerCase().includes(q) ||
-                    (d.dlc && d.dlc.toLowerCase().includes(q))
-                );
+                list = list.filter(d => matchesSearch(d, searchQuery.value));
             }
 
             // 2. Kategoria
@@ -635,6 +628,7 @@ createApp({
         const onSearchInput = () => {
             if (selectedDinoName.value) {
                 selectedDinoName.value = "";
+                listScroll = 0; // nowe wyszukiwanie zaczyna się od góry
                 updateUrl();
             }
         };
@@ -841,6 +835,13 @@ createApp({
             selectedAge.value = null;
         };
 
+        // Miejsce na liście, do którego wraca „Powrót do katalogu” i przycisk wstecz
+        let listScroll = 0;
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+        // Zapis przed przerysowaniem, powrót dopiero gdy lista jest już na ekranie
+        watch(selectedDinoName, (now, before) => { if (!before && now) listScroll = window.scrollY; }, { flush: 'sync' });
+        watch(selectedDinoName, (now, before) => { if (before && !now) window.scrollTo({ top: listScroll, behavior: 'instant' }); }, { flush: 'post' });
+
         const selectDino = (name) => {
             isApplyingUrl = true;
             selectedDinoName.value = name;
@@ -1007,7 +1008,7 @@ createApp({
             searchQuery, selectedCategory, sortBy, maxPriceFilter, maxAvailablePrice, isLoading, toast,
             filteredDinos, selectedDinoName, selectedDino, baseVariants, preferredBaseIndex, activeBase, baseLevel,
             readyPresets, isExactPresetActive, isKastratRequired, isKastratSelected, isKastratActive,
-            selectedSex, selectedAge, toggleSex, toggleAge, kastratDiscount, hyphenateName, priceSliderTop,
+            selectedSex, selectedAge, toggleSex, toggleAge, kastratDiscount, fitLength, priceSliderTop,
             calculatedLevel, selectionMutationTotal, displayPrice, mainStats, isMobileSummaryOpen, showPriceFilterModal,
             selectDino, goHome, ...tribeEntry, setStatMutation, toggleKastrat, applyPreset, resetConfig,
             getStatValue, availableMutations, splitVariant, formatPrice, translateType, translateDLC, getDinoImg, copyOrder, copyLink,

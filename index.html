@@ -766,10 +766,12 @@
                         <span class="text-xs font-black uppercase tracking-wider text-[#b89f7a]">Suma</span>
                         <span class="text-2xl font-black text-[#d4a358] tabular-nums text-right">{{ cartTotal }}</span>
                     </div>
-                    <label class="block text-xs font-black text-[#b89f7a]">Twój nick na Discordzie
-                        <input v-model="cartNick" type="text" maxlength="32" autocomplete="off"
-                               class="mt-1.5 w-full h-11 px-3.5 rounded-xl bg-[#110e0a] border border-[#d4a358]/25 text-white text-sm focus:outline-none focus:border-[#d4a358]">
+                    <label class="block text-xs font-black text-[#b89f7a]">Twój nick na Discordzie <span class="text-rose-400">(wymagany)</span>
+                        <input v-model="cartNick" ref="nickInput" type="text" maxlength="32" autocomplete="off" aria-required="true" :aria-invalid="!!nickError"
+                               class="mt-1.5 w-full h-11 px-3.5 rounded-xl bg-[#110e0a] border text-white text-sm focus:outline-none"
+                               :class="nickError ? 'border-rose-500' : 'border-[#d4a358]/25 focus:border-[#d4a358]'">
                     </label>
+                    <p v-if="nickError" role="alert" class="text-sm font-bold text-rose-400">{{ nickError }}</p>
                     <input v-model="cartTrap" type="text" name="www" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] w-px h-px">
                     <p v-if="cartError" role="alert" class="text-sm font-bold text-rose-400">{{ cartError }}</p>
                     <button type="submit" class="btn-cta-gold w-full py-3.5 rounded-2xl text-base font-black">
@@ -872,7 +874,7 @@
     <script src="ark_data.js"></script>
     <script src="shop_list_data.js"></script>
     <script src="supabase_data.js?v=3"></script>
-    <script src="koszyk.js?v=7"></script>
+    <script src="koszyk.js?v=8"></script>
     <script src="tribe_entry.js?v=2"></script>
     <script src="app.js?v=14"></script>
 </body>

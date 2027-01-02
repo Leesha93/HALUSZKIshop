@@ -106,7 +106,7 @@ function useKoszyk({ showToast, formatPrice }) {
         if (cartCount.value >= MAX) {
             showToast(`W koszyku może być do ${MAX} sztuk`);
         } else {
-            const id = JSON.stringify([item.dino, item.baza, item.mut, item.kastrat, item.plec, item.wiek]);
+            const id = JSON.stringify([item.dino, item.typ, item.baza, item.mut, item.kastrat, item.plec, item.wiek]);
             const same = cart.value.find(i => i.id === id);
             // Ta sama konfiguracja: kolejna sztuka, z aktualną ceną
             if (same) Object.assign(same, item, { ile: same.ile + 1 });
@@ -165,7 +165,7 @@ function useKoszyk({ showToast, formatPrice }) {
                     www: cartTrap.value,
                     kod: mine.orderCode(),
                     pozycje: cart.value.map(i => ({
-                        dino: i.dino, baza: i.baza, mut: i.mut, kastrat: i.kastrat, plec: i.plec, wiek: i.wiek,
+                        dino: i.dino, typ: i.typ, baza: i.baza, mut: i.mut, kastrat: i.kastrat, plec: i.plec, wiek: i.wiek,
                         ile: i.ile, widzial: { min: i.min, sug: i.sug }
                     }))
                 }),

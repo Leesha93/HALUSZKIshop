@@ -199,13 +199,20 @@ createApp({
         // --- Przetwarzanie bazy danych dinozaurów ---
         const processedData = computed(() => {
             const groups = {};
+            // Gatunek z ofertami w kilku kategoriach (np. wodny i towarzysz) ma osobną kartę na każdą
+            const types = {};
+            rawData.value.forEach(item => (types[item.DINEK] ||= new Set()).add(item.typ));
             rawData.value.forEach(item => {
                 const name = item.DINEK;
                 if (!name) return;
+                const split = types[name].size > 1;
+                const key = split ? `${name}|${item.typ}` : name;
                 
-                if (!groups[name]) {
-                    groups[name] = {
+                if (!groups[key]) {
+                    groups[key] = {
+                        key: key,
                         name: name,
+                        split: split,
                         typ: item.typ,
                         variants: [],
                         maxBaseLevel: 0,
@@ -218,8 +225,8 @@ createApp({
                         dlc: item.DLC || ""
                     };
                 }
-                groups[name].variants.push(item);
-                if (!groups[name].dlc && item.DLC) groups[name].dlc = item.DLC;
+                groups[key].variants.push(item);
+                if (!groups[key].dlc && item.DLC) groups[key].dlc = item.DLC;
 
                 // Oznaczenie NOWOŚĆ
                 const checkCsvVal = (key) => {
@@ -232,36 +239,36 @@ createApp({
                     return false;
                 };
                 if (checkCsvVal('NOWOSC') || checkCsvVal('NOWOŚĆ') || checkCsvVal('NEW')) {
-                    groups[name].isNew = true;
+                    groups[key].isNew = true;
                 }
 
                 if (item['SIODLO MAX'] === 'X' || item['SIODLO MAX'] === 'x') {
-                    groups[name].hasSaddle = true;
+                    groups[key].hasSaddle = true;
                 }
 
                 const mutSum = mainStats.reduce((sum, s) => sum + (parseInt(item[s.mutKey]) || 0), 0);
                 const baseLvl = (parseInt(item.LVL) || 0) - mutSum;
 
-                if (mutSum > 0) groups[name].hasMutations = true;
+                if (mutSum > 0) groups[key].hasMutations = true;
 
                 const c = item.CENA ? parseInt(item.CENA.replace(/\s/g, '')) : 0;
                 if (!isNaN(c) && c > 0) {
                     // Tylko warianty bazowe (bez mutacji) definiują zakres cen bazowych stworzenia
                     if (mutSum === 0) {
-                        if (c < groups[name].minBasePrice) groups[name].minBasePrice = c;
-                        if (c > groups[name].maxBasePrice) groups[name].maxBasePrice = c;
-                    } else if (groups[name].minBasePrice === Infinity) {
-                        groups[name].minBasePrice = c;
-                        groups[name].maxBasePrice = c;
+                        if (c < groups[key].minBasePrice) groups[key].minBasePrice = c;
+                        if (c > groups[key].maxBasePrice) groups[key].maxBasePrice = c;
+                    } else if (groups[key].minBasePrice === Infinity) {
+                        groups[key].minBasePrice = c;
+                        groups[key].maxBasePrice = c;
                     }
                 }
 
                 if (mutSum === 0) {
-                    if (baseLvl >= groups[name].maxBaseLevel) {
-                        groups[name].maxBaseLevel = baseLvl;
+                    if (baseLvl >= groups[key].maxBaseLevel) {
+                        groups[key].maxBaseLevel = baseLvl;
                         const stats = {};
                         mainStats.forEach(s => stats[s.key] = parseInt(item[s.key]) || 0);
-                        groups[name].representativeStats = stats;
+                        groups[key].representativeStats = stats;
                     }
                 }
             });
@@ -324,7 +331,7 @@ createApp({
         // --- Szczegóły aktualnie wybranego dinozaura ---
         const selectedDino = computed(() => {
             if (!selectedDinoName.value) return null;
-            return processedData.value.find(d => d.name === selectedDinoName.value) || null;
+            return processedData.value.find(d => d.key === selectedDinoName.value) || null;
         });
 
         // Warianty czystej bazy (bez mutacji)
@@ -431,7 +438,7 @@ createApp({
         // --- Logika kalkulacji cen ---
         const pricingInfo = computed(() => {
             if (!selectedDino.value) return { baseSpeciesPrice: 10000, multiplier: 1 };
-            const fullName = selectedDinoName.value.toUpperCase();
+            const fullName = selectedDino.value.name.toUpperCase();
             let species = "";
             let variant = "";
 
@@ -669,8 +676,7 @@ createApp({
         let isApplyingUrl = false;
 
         const initDinoSlugs = (dinos) => {
-            const list = dinos.map(item => {
-                const name = item.name;
+            const list = [...new Set(dinos.map(d => d.name))].map(name => {
                 if (SPECIAL_OVERRIDES[name]) return { original: name, fixedSlug: SPECIAL_OVERRIDES[name] };
                 let clean = name.toUpperCase().replace(/\s+/g, ' ').trim();
                 let suffix = '';
@@ -710,8 +716,17 @@ createApp({
                 s2d[candidate] = item.original;
                 d2s[item.original] = candidate;
             });
-            dinoToSlugMap.value = d2s;
-            slugToDinoMap.value = s2d;
+            // Rozdzielone karty: jedna zachowuje dotychczasowy adres, pozostałe dostają dopisek kategorii (np. -pet)
+            const cards = {}, cardSlugs = {};
+            dinos.forEach(d => {
+                const rank = t => ['gryzak', 'latacz', 'zbieracz', 'wodny', 'pet'].indexOf(t);
+                const first = dinos.filter(o => o.name === d.name).sort((a, b) => rank(a.typ) - rank(b.typ))[0];
+                const slug = d === first ? d2s[d.name] : `${d2s[d.name]}-${d.typ}`;
+                cards[d.key] = slug;
+                cardSlugs[slug] = d.key;
+            });
+            dinoToSlugMap.value = cards;
+            slugToDinoMap.value = cardSlugs;
         };
 
         const slugOf = (name) => dinoToSlugMap.value[name] || name.toLowerCase().replace(/[\s_]+/g, '-');
@@ -776,7 +791,7 @@ createApp({
                 else if (window.location.pathname !== getBasePath() || window.location.hash || window.location.search) setHistory(getBasePath(), false);
                 return;
             }
-            document.title = `${selectedDinoName.value} | HALUSZKIshop`;
+            document.title = `${selectedDino.value?.name} | HALUSZKIshop`;
             const segments = buildConfigSegments();
             const slug = slugOf(selectedDinoName.value);
             const target = isFileProto()
@@ -804,13 +819,13 @@ createApp({
                     const n = d.name.toLowerCase();
                     return n === q || n.replace(/[\s\-_]/g, '') === q.replace(/[\s\-_]/g, '');
                 });
-                if (found) matched = found.name;
+                if (found) matched = found.key;
             }
-            const dino = matched && processedData.value.find(d => d.name === matched);
+            const dino = matched && processedData.value.find(d => d.key === matched);
             if (!dino) return;
 
             isApplyingUrl = true;
-            selectedDinoName.value = dino.name;
+            selectedDinoName.value = dino.key;
             resetSelection();
             const bases = dino.variants.filter(v => mainStats.every(st => !(v[st.mutKey] && v[st.mutKey] !== '')));
             if (parsed.baseIndex > 0 && parsed.baseIndex < bases.length) preferredBaseIndex.value = parsed.baseIndex;
@@ -872,7 +887,9 @@ createApp({
             const mut = {};
             mainStats.forEach(s => mut[s.key] = parseInt(selectedMutations.value[s.mutKey]) || 0);
             return {
-                dino: selectedDinoName.value,
+                dino: selectedDino.value.name,
+                // Tylko przy rozdzielonych kartach: która kategoria (a więc który cennik)
+                typ: selectedDino.value.split ? selectedDino.value.typ : undefined,
                 baza: baseLevel.value,
                 lvl: calculatedLevel.value,
                 mut,

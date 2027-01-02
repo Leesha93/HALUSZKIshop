@@ -510,6 +510,17 @@ createApp({
             return { min: minTotal, sug: sugTotal, final: finalPrice };
         });
 
+        // Cena wariantu spoza listy. Gigadesmo (decyzja tribu): cena sugerowana, a przy dobrowolnym kastracie
+        // cena minimalna bez rabatu, bo tyle kalkulator serwera sugeruje za kastrata.
+        const customVariantPrice = neutered => {
+            const { min, sug } = calculatedPrice.value;
+            if (selectedDino.value.name.toUpperCase().startsWith('GIGADESMODUS')) return neutered ? min : sug;
+            return customPrice(neutered ? Math.ceil((min * 0.8) / 100) * 100 : min);
+        };
+
+        // Przy Gigadesmo custom rabat za kastrata to nie równe 20%, więc nie podajemy procentu
+        const kastratPercent = computed(() => selectedDino.value && selectedDino.value.name.toUpperCase().startsWith('GIGADESMODUS') && !bestMatchVariant.value ? '' : ' -20%');
+
         const displayPrice = computed(() => {
             if (!selectedDino.value) return { min: 0, sug: 0, final: 0, isCustom: false };
 
@@ -531,9 +542,7 @@ createApp({
                 }
                 isCustom = false;
             } else {
-                const calc = calculatedPrice.value;
-                const base = (isKastratSelected.value && !isKastratRequired.value) ? Math.ceil((calc.min * 0.8) / 100) * 100 : calc.min;
-                minVal = sugVal = finalVal = customPrice(base);
+                minVal = sugVal = finalVal = customVariantPrice(isKastratSelected.value && !isKastratRequired.value);
                 isCustom = true;
             }
 
@@ -552,8 +561,7 @@ createApp({
                 const base = parseInt(String(match.CENA || '0').replace(/\s/g, '')) || 0;
                 return base - Math.ceil((base * 0.8) / 100) * 100;
             } else {
-                const calc = calculatedPrice.value;
-                return customPrice(calc.min) - customPrice(Math.ceil((calc.min * 0.8) / 100) * 100);
+                return customVariantPrice(false) - customVariantPrice(true);
             }
         });
 
@@ -1026,7 +1034,7 @@ createApp({
             filteredDinos, selectedDinoName, selectedDino, baseVariants, preferredBaseIndex, activeBase, baseLevel,
             readyPresets, isExactPresetActive, isKastratRequired, isKastratSelected, isKastratActive,
             selectedSex, selectedAge, toggleSex, toggleAge, kastratDiscount, fitLength, priceSliderTop,
-            calculatedLevel, selectionMutationTotal, displayPrice, mainStats, isMobileSummaryOpen, showPriceFilterModal,
+            calculatedLevel, selectionMutationTotal, displayPrice, kastratPercent, mainStats, isMobileSummaryOpen, showPriceFilterModal,
             selectDino, goHome, ...tribeEntry, setStatMutation, toggleKastrat, applyPreset, resetConfig,
             getStatValue, availableMutations, splitVariant, formatPrice, translateType, translateDLC, getDinoImg, copyOrder, copyLink,
             onSearchInput, resetAllFilters, selectedMutations, bestMatchVariant,

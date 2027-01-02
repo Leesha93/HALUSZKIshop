@@ -616,20 +616,11 @@
                             <!-- Final Price Display -->
                             <div class="pt-4 border-t border-[#d4a358]/20 text-center">
                                 <div class="text-xs sm:text-sm font-black uppercase tracking-wider text-[#b89f7a] mb-1.5">Cena Całkowita</div>
-                                <template v-if="!displayPrice.isCustom">
-                                    <div class="text-4xl sm:text-5xl font-black text-[#d4a358] leading-none tracking-tight tabular-nums">
-                                        {{ formatPrice(displayPrice.final) }} 
-                                        <span class="text-base sm:text-lg font-bold text-[#b89f7a]">DD</span>
-                                    </div>
-                                    <div class="text-xs text-emerald-400 font-bold uppercase mt-1.5">Stała cena z katalogu</div>
-                                </template>
-                                <template v-else>
-                                    <div class="text-xl sm:text-2xl font-black text-white leading-tight tabular-nums">
-                                        {{ formatPrice(displayPrice.min) }} - {{ formatPrice(displayPrice.sug) }} 
-                                        <span class="text-sm font-bold text-[#b89f7a]">DD</span>
-                                    </div>
-                                    <div class="text-xs text-amber-400/80 font-bold uppercase mt-1.5">Wycena indywidualna</div>
-                                </template>
+                                <div class="text-4xl sm:text-5xl font-black text-[#d4a358] leading-none tracking-tight tabular-nums">
+                                    {{ formatPrice(displayPrice.final) }} 
+                                    <span class="text-base sm:text-lg font-bold text-[#b89f7a]">DD</span>
+                                </div>
+                                <div :class="['text-xs font-bold uppercase mt-1.5', displayPrice.isCustom ? 'text-amber-400/80' : 'text-emerald-400']">{{ displayPrice.isCustom ? 'Cena za wariant custom' : 'Stała cena z katalogu' }}</div>
                             </div>
 
                             <!-- Action Buttons & Availability Status -->
@@ -670,11 +661,8 @@
              class="xl:hidden fixed bottom-0 left-0 right-0 glass-header border-t border-[#d4a358]/30 p-3.5 z-50 flex items-center justify-between gap-3 shadow-[0_-10px_25px_rgba(0,0,0,0.5)]">
             <div class="leading-tight min-w-0">
                 <div class="text-xs text-[#b89f7a] font-bold uppercase tabular-nums whitespace-nowrap">Poziom: {{ calculatedLevel }} LVL</div>
-                <div v-if="!displayPrice.isCustom" class="text-xl sm:text-2xl font-black text-[#d4a358] tabular-nums">
+                <div class="text-xl sm:text-2xl font-black text-[#d4a358] tabular-nums">
                     {{ formatPrice(displayPrice.final) }} <span class="text-xs text-[#b89f7a]">DD</span>
-                </div>
-                <div v-else class="text-lg sm:text-xl font-black text-white tabular-nums">
-                    {{ formatPrice(displayPrice.min) }} - {{ formatPrice(displayPrice.sug) }} <span class="text-xs text-[#b89f7a]">DD</span>
                 </div>
             </div>
             <button @click="addSelectedToCart" 
@@ -828,7 +816,7 @@
     <script src="ark_data.js"></script>
     <script src="shop_list_data.js"></script>
     <script src="supabase_data.js?v=3"></script>
-    <script src="koszyk.js?v=5"></script>
-    <script src="app.js?v=11"></script>
+    <script src="koszyk.js?v=6"></script>
+    <script src="app.js?v=12"></script>
 </body>
 </html>

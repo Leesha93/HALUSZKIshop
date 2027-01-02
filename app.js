@@ -532,10 +532,8 @@ createApp({
                 isCustom = false;
             } else {
                 const calc = calculatedPrice.value;
-                minVal = (isKastratSelected.value && !isKastratRequired.value) ? Math.ceil((calc.min * 0.8) / 100) * 100 : calc.min;
-                // Jak w kalkulatorze serwera: sugerowana cena kastrata = cena minimalna niekastrowanego
-                sugVal = (isKastratSelected.value && !isKastratRequired.value) ? calc.min : calc.sug;
-                finalVal = minVal;
+                const base = (isKastratSelected.value && !isKastratRequired.value) ? Math.ceil((calc.min * 0.8) / 100) * 100 : calc.min;
+                minVal = sugVal = finalVal = customPrice(base);
                 isCustom = true;
             }
 
@@ -555,7 +553,7 @@ createApp({
                 return base - Math.ceil((base * 0.8) / 100) * 100;
             } else {
                 const calc = calculatedPrice.value;
-                return calc.min - Math.ceil((calc.min * 0.8) / 100) * 100;
+                return customPrice(calc.min) - customPrice(Math.ceil((calc.min * 0.8) / 100) * 100);
             }
         });
 
@@ -878,8 +876,8 @@ createApp({
                 kastrat: isKastratActive.value,
                 plec: selectedSex.value,
                 wiek: selectedAge.value,
-                min: p.isCustom ? p.min : p.final,
-                sug: p.isCustom ? p.sug : p.final,
+                min: p.final,
+                sug: p.final,
                 custom: p.isCustom,
                 kastratWym: isKastratRequired.value,
                 url: isFileProto() ? window.location.href : `https://leesha93.github.io/HALUSZKIshop/d/${slugOf(selectedDinoName.value)}/${buildConfigSegments().length ? '#' + buildConfigSegments().join('/') : ''}`

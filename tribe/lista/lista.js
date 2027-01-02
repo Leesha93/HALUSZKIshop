@@ -350,7 +350,7 @@ function startApp(me, speciesRows, offerRows) {
 
             return {
                 STAT_KEYS, level, isAdmin, canEdit, tab, search, busy, message, shownSpecies, speciesNames, variantsOf,
-                OFFER_TYPES, DLC_NAMES, VARIANTS, splitVariant, tag, formVariants, pickVariant, pickSpecies, offers, shownOffers, filters, grouped, sort, sortBy, dlcNames, filtering, clearFilters, offerRowsShown, isOpen, toggleGroup, allOpen, toggleAll, edit, editPrice, savePrice, copyOffer, offerForm, openOffer, offerFromDino, minOf, pending, mustNeuter, tooCheap, priceText, price, priceRound, pickPrice, setPriceRound, adjustPrice, saveOffer, removeOffer, baseSaddle,
+                OFFER_TYPES, DLC_NAMES, VARIANTS, splitVariant, tag, formVariants, pickVariant, pickSpecies, offers, shownOffers, filters, grouped, sort, sortBy, dlcNames, filtering, clearFilters, offerRowsShown, isOpen, toggleGroup, allOpen, toggleAll, edit, editPrice, savePrice, copyOffer, offerForm, openOffer, offerFromDino, minOf, pending, mustNeuter, tooCheap, priceText, price, priceRound, pickPrice, setPriceRound, adjustPrice, saveOffer, removeOffer, baseSaddle, isMutated,
                 speciesForm, openSpecies, saveSpecies, removeSpecies, icons, knownIcon
             };
         }

@@ -254,7 +254,7 @@
                                     </td>
                                     
                                     <!-- STATYSTYKI Z OZNACZANIEM BEST, kliknięcie pomija statystykę tej sztuki -->
-                                    <td v-for="k in STAT_KEYS" :key="k" @click.stop="toggleStat(specimen, k)" :title="isSkipped(specimen, k) ? 'Przywróć' : 'Pomiń tę statystykę'" :class="['py-2.5 px-3 text-right num text-sm transition-all cursor-pointer', isSkipped(specimen, k) ? 'text-white/30 line-through' : isBest(activeGroup, k, specimen) ? 'best-cell' : 'text-white/75']">
+                                    <td v-for="k in STAT_KEYS" :key="k" @click.stop="toggleStat(specimen, k)" :title="isSkipped(specimen, k) ? 'Przywróć' : 'Pomiń tę statystykę'" :class="['py-2.5 px-2 text-right num text-sm transition-all cursor-pointer', isSkipped(specimen, k) ? 'text-white/30 line-through' : isBest(activeGroup, k, specimen) ? 'best-cell' : 'text-white/75']">
                                         <div class="flex items-center justify-end gap-1.5">
                                             <app-icon v-if="isBest(activeGroup, k, specimen)" name="crown" class="w-3.5 h-3.5 text-amber-400"></app-icon>
                                             <span>{{ specimen.stats[k] }}</span><span v-if="getMut(specimen, k)" :class="['text-[10px]', !isSkipped(specimen, k) && 'text-fuchsia-300']">+{{ getMut(specimen, k) }}</span>
@@ -300,8 +300,8 @@
                                     </td>
                                     <td colspan="2" class="py-3.5 px-3">
                                         <div class="flex items-center gap-2">
-                                            <span class="text-xs uppercase font-black tracking-widest text-[#d4a358]">POŁĄCZENIE (BEST)</span>
-                                            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#d4a358] text-[#14100c] font-black">MAX STATY</span>
+                                            <span class="text-xs uppercase font-black tracking-widest text-[#d4a358] whitespace-nowrap">POŁĄCZENIE (BEST)</span>
+                                            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#d4a358] text-[#14100c] font-black whitespace-nowrap">MAX STATY</span>
                                         </div>
                                     </td>
                                     <td class="py-3.5 px-3 text-right num text-base font-black text-amber-300">
@@ -844,7 +844,7 @@
                 const columns = [
                     { key: 'name', label: 'Osobnik', class: 'px-3' },
                     { key: 'sex', label: 'Płeć', class: 'px-2 w-10 text-center' },
-                    ...STAT_KEYS.map(k => ({ key: k, label: k, class: 'px-3 text-right' })),
+                    ...STAT_KEYS.map(k => ({ key: k, label: k, class: 'px-2 text-right' })),
                     { key: 'lvl', label: 'LVL (+1)', class: 'px-3 text-right text-amber-400', title: 'Poziom = 1 (widmowy) + suma punktów statystyk' }
                 ];
                 const sort = ref({ key: null, dir: -1 });

@@ -3,11 +3,12 @@
 // Wygląd zamówienia na Discordzie: ten sam dla „Kopiuj zamówienie” przy dino i w koszyku.
 const ORDER_HEADER = '📦 **HALUSZKI SHOP — ZAMÓWIENIE**';
 const ORDER_LINE = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
+// Wariant spoza listy ma jedną cenę: minimalna z kalkulatora +5%, do pełnych 100 DD, dopłata najwyżej 500 DD.
+const customPrice = min => Math.min(min + 500, Math.round(min * 105 / 10000) * 100);
+
 function orderBlock(i) {
     const custom = i.custom ?? i.min !== i.sug;
-    const price = custom
-        ? `${formatPrice(i.min)} - ${formatPrice(i.sug)} DD (Wycena automatyczna)`
-        : `${formatPrice(i.min)} DD`;
+    const price = `${formatPrice(i.min)} DD`;
     const muts = MAIN_STATS.filter(s => i.mut[s.key]);
     const total = muts.reduce((sum, s) => sum + i.mut[s.key], 0);
     return [
@@ -19,7 +20,7 @@ function orderBlock(i) {
         i.wiek && `🐣 **Postać:** ${i.wiek === 'dorosly' ? 'Dorosły' : 'Do wyklucia na miejscu'}`,
         i.kastrat && `✂️ **Kastrat:** TAK${i.kastratWym === undefined ? '' : i.kastratWym ? ' (Wymagany)' : ' (-20% w cenie)'}`,
         muts.length && `\n🛠️ **Konfiguracja mutacji (+${total} pkt):**\n${muts.map(s => `• **${s.label}:** +${i.mut[s.key]} pkt`).join('\n')}`,
-        `\n🚚 **Dostępność:** ${custom ? 'Wycena indywidualna / realizacja na zamówienie' : 'Gotowy wariant z katalogu (2-12h)'}`,
+        `\n🚚 **Dostępność:** ${custom ? 'Realizacja na zamówienie' : 'Gotowy wariant z katalogu (2-12h)'}`,
         i.url && `🔗 **Podgląd:** ${i.url}`
     ].filter(Boolean).join('\n');
 }
@@ -42,7 +43,10 @@ function useKoszyk({ showToast, formatPrice }) {
     const load = () => {
         try {
             const saved = JSON.parse(localStorage.getItem(KEY));
-            return Array.isArray(saved) ? saved.filter(i => i && i.dino && i.mut && i.ile > 0) : [];
+            if (!Array.isArray(saved)) return [];
+            // Pozycje zapisane jeszcze z widełkami dostają jedną cenę
+            return saved.filter(i => i && i.dino && i.mut && i.ile > 0)
+                .map(i => i.min === i.sug ? i : { ...i, min: customPrice(i.min), sug: customPrice(i.min) });
         } catch (e) {
             return [];
         }

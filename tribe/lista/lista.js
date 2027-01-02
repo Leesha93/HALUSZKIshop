@@ -159,7 +159,40 @@ function startApp(me, speciesRows, offerRows) {
             const askPrice = async query => {
                 if (!query || query === 'unknown') return { status: query || 'off', query };
                 const { data, error } = await db.functions.invoke('cena', { body: JSON.parse(query) });
-                return error ? { status: 'error', query } : { status: 'ok', query, ...data };
+                if (error) return { status: 'error', query };
+                remember(query, data.min);
+                return { status: 'ok', query, ...data };
+            };
+
+            // Kolumna „Minimalna”: pytamy tylko o widoczne oferty, po kilka naraz. Wynik pamiętamy w przeglądarce przez dobę.
+            const MIN_KEY = 'haluszki_ceny_min', DAY = 24 * 60 * 60 * 1000;
+            let cached = {};
+            try {
+                cached = Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(MIN_KEY)) || {}).filter(([, v]) => Date.now() - v.at < DAY));
+            } catch { /* zepsuta pamięć podręczna: pytamy od nowa */ }
+            const minimums = reactive(cached); // zapytanie -> { min, at } albo { failed: true }
+            const remember = (query, min) => {
+                minimums[query] = { min, at: Date.now() };
+                localStorage.setItem(MIN_KEY, JSON.stringify(Object.fromEntries(Object.entries(minimums).filter(([, v]) => v.min))));
+            };
+            const queue = new Set();
+            let workers = 0;
+            const work = async () => {
+                workers++;
+                for (const query of queue) {
+                    queue.delete(query);
+                    const result = await askPrice(query).catch(() => ({ status: 'error' }));
+                    if (result.status !== 'ok') minimums[query] = { failed: true };
+                }
+                workers--;
+            };
+            const minOf = o => {
+                const query = queryFor(o);
+                if (!query || query === 'unknown') return { text: '–', title: 'Nie ma czym policzyć: brak gatunku w słowniku albo statystyk.' };
+                const known = minimums[query];
+                if (!known) return { text: '…' };
+                if (known.failed) return { text: '?', title: 'Kalkulator serwera nie odpowiedział. Odśwież stronę, żeby spróbować ponownie.' };
+                return { text: known.min, diff: o.cena - known.min };
             };
             let priceTimer;
             watch(priceQuery, query => {
@@ -186,6 +219,11 @@ function startApp(me, speciesRows, offerRows) {
             const savedRound = localStorage.getItem(ROUND_KEY);
             const priceRound = ref(['0', '100', '500'].includes(savedRound) ? Number(savedRound) : 100);
             const roundUp = value => priceRound.value ? Math.ceil(value / priceRound.value) * priceRound.value : value;
+            watch(() => offerRowsShown.value.filter(r => r.o).map(r => queryFor(r.o)), queries => {
+                queue.clear(); // zostają tylko te, które są teraz na ekranie
+                for (const q of queries) if (q && q !== 'unknown' && !minimums[q]?.min) { delete minimums[q]; queue.add(q); }
+                while (workers < 3 && workers < queue.size) work();
+            }, { immediate: true });
             const pickPrice = mode => { Object.assign(offerForm.value, { mode, cena: roundUp(price.value[mode]) }); };
             const setPriceRound = step => {
                 priceRound.value = step;
@@ -303,7 +341,7 @@ function startApp(me, speciesRows, offerRows) {
 
             return {
                 STAT_KEYS, level, isAdmin, tab, search, busy, message, shownSpecies, speciesNames, variantsOf,
-                OFFER_TYPES, DLC_NAMES, VARIANTS, splitVariant, tag, formVariants, pickVariant, pickSpecies, offers, shownOffers, filters, grouped, sort, sortBy, dlcNames, filtering, clearFilters, offerRowsShown, isOpen, toggleGroup, allOpen, toggleAll, edit, editPrice, savePrice, copyOffer, offerForm, openOffer, offerFromDino, mustNeuter, tooCheap, priceText, price, priceRound, pickPrice, setPriceRound, adjustPrice, saveOffer, removeOffer, baseSaddle,
+                OFFER_TYPES, DLC_NAMES, VARIANTS, splitVariant, tag, formVariants, pickVariant, pickSpecies, offers, shownOffers, filters, grouped, sort, sortBy, dlcNames, filtering, clearFilters, offerRowsShown, isOpen, toggleGroup, allOpen, toggleAll, edit, editPrice, savePrice, copyOffer, offerForm, openOffer, offerFromDino, minOf, mustNeuter, tooCheap, priceText, price, priceRound, pickPrice, setPriceRound, adjustPrice, saveOffer, removeOffer, baseSaddle,
                 speciesForm, openSpecies, saveSpecies, removeSpecies, icons, knownIcon
             };
         }

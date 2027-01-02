@@ -54,21 +54,22 @@
                 <label class="flex items-center gap-2 ml-auto"><input type="checkbox" v-model="grouped"> Grupuj po gatunku</label>
                 <button v-if="grouped && !filtering" @click="toggleAll" class="btn-secondary px-4 py-2 rounded-xl">{{ allOpen ? 'Zwiń wszystkie' : 'Rozwiń wszystkie' }}</button>
             </div>
-            <p class="text-sm text-[#a68d60]">Ofert: {{ shownOffers.length }} z {{ offers.length }}. Klienci widzą każdą zmianę od razu. Kliknij cenę, żeby ją zmienić, albo nagłówek kolumny, żeby posortować.</p>
+            <p class="text-sm text-[#a68d60]">Ofert: {{ shownOffers.length }} z {{ offers.length }}. Klienci widzą każdą zmianę od razu. W kolumnie Minimalna jest cena z kalkulatora, a pod nią różnica względem Waszej. Kliknij cenę, żeby ją zmienić, albo nagłówek kolumny, żeby posortować.</p>
             <div class="glass rounded-2xl overflow-x-auto custom-scrollbar">
                 <table class="w-full text-sm">
                     <thead class="text-[#a68d60] text-xs">
                         <tr>
-                            <th v-for="h in [['dinek', 'Dino'], ['cena', 'Cena (DD)'], ['typ', 'Typ'], ...STAT_KEYS.map(k => [k.toLowerCase(), k]), ['lvl', 'LVL']]" :key="h[0]"
+                            <th v-for="h in [['dinek', 'Dino'], ['cena', 'Cena (DD)'], ['min', 'Minimalna'], ['typ', 'Typ'], ...STAT_KEYS.map(k => [k.toLowerCase(), k]), ['lvl', 'LVL']]" :key="h[0]"
                                 :class="['p-3', h[0] === 'dinek' || h[0] === 'typ' ? 'text-left' : 'text-right']" :aria-sort="sort.key === h[0] ? (sort.desc ? 'descending' : 'ascending') : 'none'">
-                                <button @click="sortBy(h[0])" :class="['font-bold whitespace-nowrap', sort.key === h[0] && 'text-white']">{{ h[1] }}<span v-if="sort.key === h[0]"> {{ sort.desc ? '▼' : '▲' }}</span></button>
+                                <span v-if="h[0] === 'min'" class="font-bold whitespace-nowrap" title="Cena minimalna z kalkulatora serwera">{{ h[1] }}</span>
+                                <button v-else @click="sortBy(h[0])" :class="['font-bold whitespace-nowrap', sort.key === h[0] && 'text-white']">{{ h[1] }}<span v-if="sort.key === h[0]"> {{ sort.desc ? '▼' : '▲' }}</span></button>
                             </th>
                             <th class="p-3 text-left">Cechy</th><th class="p-3"></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#d4a358]/10">
                         <tr v-for="row in offerRowsShown" :key="row.key" class="hover:bg-white/[0.03]">
-                            <td v-if="row.group" colspan="12" class="p-0 bg-[#d4a358]/10">
+                            <td v-if="row.group" colspan="13" class="p-0 bg-[#d4a358]/10">
                                 <button @click="toggleGroup(row.group.name)" :aria-expanded="isOpen(row.group.name)" class="w-full flex items-center gap-2 p-3 text-left">
                                     <span class="w-4 text-[#d4a358]">{{ isOpen(row.group.name) ? '▾' : '▸' }}</span>
                                     <img v-if="row.group.ikonka" :src="'../../ico/' + row.group.ikonka" alt="" loading="lazy" class="w-7 h-7 object-contain invert brightness-200">
@@ -76,7 +77,7 @@
                                     <span class="text-[#a68d60] text-xs num">ofert: {{ row.group.list.length }} · {{ row.group.prices }} DD</span>
                                 </button>
                             </td>
-                            <td v-else-if="row.sub" colspan="12" class="px-3 pt-3 pb-1">
+                            <td v-else-if="row.sub" colspan="13" class="px-3 pt-3 pb-1">
                                 <span class="inline-block rounded-lg px-3 py-0.5 text-xs font-black uppercase tracking-wider text-[#140f0b]" :style="{ background: row.sub.color }">{{ row.sub.label }}</span>
                                 <span class="text-[#a68d60] text-xs num ml-2">ofert: {{ row.sub.count }}</span>
                             </td>
@@ -90,6 +91,7 @@
                                     </form>
                                     <button v-else @click="editPrice(row.o)" class="underline decoration-dotted underline-offset-4 font-bold" title="Zmień cenę">{{ row.o.cena }}</button>
                                 </td>
+                                <td class="p-3 text-right num whitespace-nowrap" v-for="m in [minOf(row.o)]" :title="m.title">{{ m.text }}<span v-if="m.diff != null" :class="['block text-xs', m.diff < 0 ? 'text-red-300 font-bold' : 'text-[#a68d60]']">{{ m.diff < 0 ? `brakuje ${-m.diff}` : m.diff ? `+${m.diff}` : 'równo' }}</span></td>
                                 <td class="p-3">{{ row.o.typ }}</td>
                                 <td v-for="k in STAT_KEYS" :key="k" class="p-3 text-right num whitespace-nowrap">{{ row.o[k.toLowerCase()] ?? '–' }}<span v-if="row.o['mut_' + k.toLowerCase()]" class="text-fuchsia-300 text-xs"> +{{ row.o['mut_' + k.toLowerCase()] }}</span></td>
                                 <td class="p-3 text-right num font-bold text-amber-400">{{ row.o.lvl }}</td>
@@ -101,7 +103,7 @@
                                 </td>
                             </template>
                         </tr>
-                        <tr v-if="!shownOffers.length"><td colspan="12" class="p-8 text-center text-[#a68d60]">Nic nie pasuje do wyszukiwania i filtrów.</td></tr>
+                        <tr v-if="!shownOffers.length"><td colspan="13" class="p-8 text-center text-[#a68d60]">Nic nie pasuje do wyszukiwania i filtrów.</td></tr>
                     </tbody>
                 </table>
             </div>

@@ -10,6 +10,7 @@
     <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../app.css">
+    <link rel="stylesheet" href="../banner.css">
     <script src="../supabase-js.min.js"></script>
     <script src="../../supabase_data.js"></script>
     <script src="../common.js"></script>
@@ -22,14 +23,22 @@
 <body class="custom-scrollbar">
     <p id="boot" class="p-8 text-center text-[#a68d60]">Wczytuję…</p>
 
-    <div id="app" v-cloak class="max-w-[1600px] mx-auto p-4 sm:p-6 flex flex-col gap-4">
-        <header class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="text-2xl font-black text-white">Oferty sklepiku</h1>
-            <nav class="flex gap-2 text-sm">
-                <a href="../lacznik/" class="btn-secondary px-4 py-2 rounded-xl">Łącznik</a>
-                <a href="../" class="btn-secondary px-4 py-2 rounded-xl">Strefa tribu</a>
+    <div id="app" v-cloak>
+        <header class="banner">
+            <a class="banner-brand" href="../../">
+                <img src="../../ui/raw.png" alt="Sklepik">
+                <span>
+                    <span class="banner-name">HALUSZKI<b>tribe</b></span>
+                    <span class="banner-sub">Mroczne Zakamarki</span>
+                </span>
+            </a>
+            <h1 class="banner-page">Oferty sklepiku</h1>
+            <nav class="banner-actions">
+                <a href="../lacznik/" class="banner-link">Łącznik</a>
+                <a href="../" class="banner-link">Strefa tribu</a>
             </nav>
         </header>
+    <div class="max-w-[1600px] mx-auto p-4 sm:p-6 flex flex-col gap-4">
 
         <div class="flex gap-2 text-sm font-bold" role="tablist">
             <button v-for="t in [['sklepik', `Sklepik (${offers.length})`], ['gatunki', 'Gatunki i warianty']]" :key="t[0]" role="tab" :aria-selected="tab === t[0]" @click="tab = t[0]; search = ''"
@@ -211,6 +220,7 @@
         </div>
 
         <p v-if="message" role="status" :class="['fixed bottom-6 right-6 left-6 sm:left-auto z-[60] max-w-md px-5 py-3 rounded-xl glass text-sm font-bold', message.bad ? 'text-red-300' : 'text-white']">{{ message.text }}</p>
+    </div>
     </div>
 
     <script src="lista.js"></script>

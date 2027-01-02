@@ -221,6 +221,16 @@ body {
 .sticky-filter-bar {
     top: var(--header-height, 88px);
 }
+/* Zatyczka nad paskiem: gdy zmierzona wysokość banera rozminie się o parę pikseli, karty nie prześwitują */
+.sticky-filter-bar::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 12px;
+    background: #16120e;
+}
 
 /* Price Slider styling */
 .price-slider {

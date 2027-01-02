@@ -926,7 +926,7 @@ createApp({
             update();
             if (typeof ResizeObserver !== 'undefined') {
                 const observer = new ResizeObserver(update);
-                observer.observe(header);
+                observer.observe(header, { box: 'border-box' });
             } else {
                 window.addEventListener('resize', update);
             }

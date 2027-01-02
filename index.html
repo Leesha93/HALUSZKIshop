@@ -34,7 +34,7 @@
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body class="antialiased selection:bg-[#d4a358] selection:text-[#110e0a]">
     <div id="app" v-cloak class="min-h-screen flex flex-col relative pb-24 xl:pb-10">
@@ -249,7 +249,8 @@
                         <!-- Creature Name & Type (Larger, more readable fonts) -->
                         <div class="text-center my-1.5 flex-1 min-h-[3.6rem] flex flex-col justify-center">
                             <h4 class="font-black text-white text-[12px] sm:text-[15px] tracking-tighter leading-snug uppercase group-hover:text-[#d4a358] transition-colors text-center px-0.5 dino-name" 
-                                :title="dino.name" v-html="hyphenateName(dino.name)"></h4>
+                                :title="dino.name" v-html="hyphenateName(splitVariant(dino.name).name)"></h4>
+                            <div v-if="splitVariant(dino.name).label" class="variant-band my-1" :style="{ background: splitVariant(dino.name).color }">{{ splitVariant(dino.name).label }}</div>
                             <div class="flex flex-wrap items-center justify-center gap-x-1.5 text-xs sm:text-sm uppercase font-extrabold text-[#b89f7a] opacity-85 mt-1">
                                 <span>{{ translateType(dino.typ) }}</span>
                                 <span v-if="dino.hasMutations" class="text-emerald-400 font-black flex items-center gap-0.5">
@@ -328,9 +329,10 @@
                             <!-- Name in Card (Dynamic size for long names, never clipped) -->
                             <div class="w-full text-center z-10 mt-2 px-1">
                                 <h2 :class="['font-black text-white uppercase tracking-tight leading-tight break-words',
-                                             selectedDino.name.length > 16 ? 'text-sm sm:text-base' : (selectedDino.name.length > 12 ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl')]">
-                                    {{ selectedDino.name }}
+                                             splitVariant(selectedDino.name).name.length > 16 ? 'text-sm sm:text-base' : (splitVariant(selectedDino.name).name.length > 12 ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl')]">
+                                    {{ splitVariant(selectedDino.name).name }}
                                 </h2>
+                                <div v-if="splitVariant(selectedDino.name).label" class="variant-band mt-2" :style="{ background: splitVariant(selectedDino.name).color }">{{ splitVariant(selectedDino.name).label }}</div>
                             </div>
                         </div>
 
@@ -706,7 +708,7 @@
                         <div class="flex items-center gap-3">
                             <img v-if="getDinoImg(item.dino)" :src="'ico/' + getDinoImg(item.dino)" alt="" class="w-12 h-12 object-contain invert brightness-200 opacity-80">
                             <div class="flex-1 min-w-0">
-                                <div class="font-black text-white break-words">{{ item.dino }}</div>
+                                <div class="font-black text-white break-words">{{ prettyName(item.dino) }}</div>
                                 <div class="text-xs text-[#b89f7a]">{{ cartItemInfo(item) }}</div>
                             </div>
                             <button @click="removeFromCart(item)" type="button" :aria-label="'Usuń: ' + item.dino"
@@ -773,7 +775,7 @@
                             <span class="px-2.5 py-1 rounded-full border text-xs font-black uppercase" :class="STATUSY[order.status].klasa">{{ STATUSY[order.status].nazwa }}</span>
                         </div>
                         <div class="font-black text-white break-words">
-                            <div v-for="(item, k) in order.pozycje" :key="k">{{ item.ile }}× {{ item.dino }} · {{ item.lvl }} LVL</div>
+                            <div v-for="(item, k) in order.pozycje" :key="k">{{ item.ile }}× {{ prettyName(item.dino) }} · {{ item.lvl }} LVL</div>
                         </div>
                         <div class="font-black text-[#d4a358] tabular-nums">{{ priceRange(order.min, order.max) }}</div>
                         <div v-if="STATUSY[order.status].krok" class="grid grid-cols-3 gap-1.5 text-xs">
@@ -825,8 +827,8 @@
     <script src="icon_mapping.js"></script>
     <script src="ark_data.js"></script>
     <script src="shop_list_data.js"></script>
-    <script src="supabase_data.js"></script>
-    <script src="koszyk.js?v=4"></script>
-    <script src="app.js?v=9"></script>
+    <script src="supabase_data.js?v=2"></script>
+    <script src="koszyk.js?v=5"></script>
+    <script src="app.js?v=10"></script>
 </body>
 </html>

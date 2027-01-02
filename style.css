@@ -266,3 +266,6 @@ body {
     opacity: 0;
     transform: translateY(16px);
 }
+
+/* Kolorowy pasek wariantu (kolor z supabase_data.js) */
+.variant-band { color: #140f0b; font-weight: 900; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; text-align: center; border-radius: 8px; padding: 3px 8px; }

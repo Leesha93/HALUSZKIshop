@@ -51,21 +51,6 @@
                         <app-icon name="store" class="w-4 h-4"></app-icon>
                         <span>Oferty sklepiku</span>
                     </a>
-                    <button @click="openManualAddModal" class="btn-secondary px-3 py-2 rounded-xl text-xs flex items-center gap-2 cursor-pointer">
-                        <app-icon name="plus" class="w-4 h-4"></app-icon>
-                        <span>Dodaj ręcznie</span>
-                    </button>
-                    <div class="h-6 w-px bg-[#d4a358]/20 hidden sm:block"></div>
-                    <button @click="exportData" title="Eksportuj do JSON" class="btn-secondary p-2 rounded-xl text-xs" :disabled="!hasAnyData">
-                        <app-icon name="download" class="w-4 h-4"></app-icon>
-                    </button>
-                    <button @click="$refs.importFileInput.click()" title="Dodaj dino z pliku JSON" class="btn-secondary p-2 rounded-xl text-xs">
-                        <app-icon name="upload" class="w-4 h-4"></app-icon>
-                    </button>
-                    <input type="file" ref="importFileInput" @change="importData" accept=".json" class="hidden">
-                    <button @click="confirmClearAll" v-if="isAdmin" title="Wyczyść łącznik całego tribu" class="btn-secondary p-2 rounded-xl text-xs text-red-400 hover:text-red-300 hover:border-red-400/40 cursor-pointer" :disabled="!hasAnyData">
-                        <app-icon name="trash-2" class="w-4 h-4"></app-icon>
-                    </button>
                 </div>
         </header>
 
@@ -141,34 +126,40 @@
             <section class="flex-1 w-full min-w-0 flex flex-col gap-6">
 
                 <!-- PASEK WKLEJANIA / DRAG & DROP -->
-                <div 
-                    @dragover.prevent="isDragging = true"
-                    @dragleave.prevent="isDragging = false"
-                    @drop.prevent="handleDrop"
-                    @click="triggerPasteOrUpload"
-                    :class="['glass rounded-2xl p-4 sm:p-5 border-2 border-dashed transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left',
-                             isDragging ? 'drop-active' : 'hover:border-[#d4a358]/50']"
-                >
-                    <div class="flex items-center gap-4">
-                        <div class="w-12 h-12 rounded-2xl bg-[#d4a358]/10 border border-[#d4a358]/30 flex items-center justify-center text-[#d4a358] shrink-0">
-                            <app-icon name="image-plus" class="w-6 h-6"></app-icon>
-                        </div>
-                        <div>
-                            <div class="text-sm font-bold text-white flex items-center justify-center sm:justify-start gap-2">
-                                <span>Wklej screenshot ze schowka</span>
-                                <span class="px-2 py-0.5 rounded bg-black/40 border border-[#d4a358]/30 text-[10px] text-[#d4a358] font-mono">Ctrl + V</span>
+                <div class="flex flex-col md:flex-row items-stretch gap-3">
+                    <div 
+                        @dragover.prevent="isDragging = true"
+                        @dragleave.prevent="isDragging = false"
+                        @drop.prevent="handleDrop"
+                        @click="triggerPasteOrUpload"
+                        :class="['flex-1 min-w-0 glass rounded-2xl p-4 sm:p-5 border-2 border-dashed transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left',
+                                 isDragging ? 'drop-active' : 'hover:border-[#d4a358]/50']"
+                    >
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-[#d4a358]/10 border border-[#d4a358]/30 flex items-center justify-center text-[#d4a358] shrink-0">
+                                <app-icon name="image-plus" class="w-6 h-6"></app-icon>
                             </div>
-                            <p class="text-xs text-[#a68d60] mt-0.5">Obsługuje widok kompaktowy (dymek/luneta) oraz pełny ekran szczegółów dinozaura. Możesz też przeciągnąć plik tutaj.</p>
+                            <div>
+                                <div class="text-sm font-bold text-white flex items-center justify-center sm:justify-start gap-2">
+                                    <span>Wklej screenshot ze schowka</span>
+                                    <span class="px-2 py-0.5 rounded bg-black/40 border border-[#d4a358]/30 text-[10px] text-[#d4a358] font-mono">Ctrl + V</span>
+                                </div>
+                                <p class="text-xs text-[#a68d60] mt-0.5">Obsługuje widok kompaktowy (dymek/luneta) oraz pełny ekran szczegółów dinozaura. Możesz też przeciągnąć plik tutaj.</p>
+                            </div>
+                        </div>
+
+                        <div v-if="isProcessing" class="flex items-center gap-3 px-4 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold animate-pulse">
+                            <app-icon name="loader-2" class="w-4 h-4 animate-spin"></app-icon>
+                            <span>{{ ocrProgressText }}</span>
+                        </div>
+                        <div v-else class="text-xs text-[#a68d60] shrink-0 font-medium">
+                            Kliknij, aby wybrać plik z dysku
                         </div>
                     </div>
-
-                    <div v-if="isProcessing" class="flex items-center gap-3 px-4 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold animate-pulse">
-                        <app-icon name="loader-2" class="w-4 h-4 animate-spin"></app-icon>
-                        <span>{{ ocrProgressText }}</span>
-                    </div>
-                    <div v-else class="text-xs text-[#a68d60] shrink-0 font-medium">
-                        Kliknij, aby wybrać plik z dysku
-                    </div>
+                    <button @click="openManualAddModal" class="btn-secondary px-5 py-3 rounded-2xl text-xs flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+                        <app-icon name="plus" class="w-4 h-4"></app-icon>
+                        <span>Dodaj ręcznie</span>
+                    </button>
                 </div>
 
                 <!-- STAN PUSTY (BRAK GATUNKÓW) -->
@@ -679,7 +670,6 @@
         const app = createApp({
 
             setup() {
-                const isAdmin = me.rola === 'admin';
                 // Stan danych hodowlanych (układany z bazy w buildGroups)
                 const speciesGroups = ref([]);
                 const activeGroupId = ref(null);
@@ -818,7 +808,6 @@
                 const sortedGroups = computed(() => [...speciesGroups.value].sort((a, b) =>
                     a.species.localeCompare(b.species) || (a.variant || '').localeCompare(b.variant || '')));
 
-                const hasAnyData = computed(() => speciesGroups.value.length > 0);
 
                 // Pobranie ikony dinozaura
                 const getDinoImg = (name) => {
@@ -1352,39 +1341,6 @@
                     showToast(`Wczytano z dawnej listy: ${ids.length}.`);
                 });
 
-                // Eksport i import JSON
-                const exportData = () => {
-                    const jsonStr = JSON.stringify(speciesGroups.value, null, 2);
-                    const blob = new Blob([jsonStr], { type: 'application/json' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `haluszki_hodowla_${new Date().toISOString().slice(0, 10)}.json`;
-                    a.click();
-                    URL.revokeObjectURL(url);
-                    showToast('Wyeksportowano bazę do pliku JSON!');
-                };
-
-                const importData = async (e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = '';
-                    if (!file) return;
-                    let groups;
-                    try { groups = JSON.parse(await file.text()); } catch (err) { groups = null; }
-                    if (!Array.isArray(groups)) { showToast('To nie jest plik z eksportu łącznika.'); return; }
-                    withSaving(async () => showToast(`Dodano z pliku: ${await addGroups(sanitizeGroups(groups))}.`));
-                };
-
-                const confirmClearAll = () => {
-                    if (!confirm('Wyczyścić cały łącznik u WSZYSTKICH w tribie? Tego nie da się cofnąć.')) return;
-                    withSaving(async () => {
-                        await takeOff(rows.value.filter(d => d.w_laczniku).map(d => d.id), 'w_laczniku');
-                        view.opened = [];
-                        saveView();
-                        showToast('Wyczyszczono łącznik.');
-                    });
-                };
-
                 const refreshIcons = () => {
                     nextTick(() => {
                         if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -1415,8 +1371,8 @@
                 });
 
                 return {
-                    isAdmin, isSaving, saveView, fromListCount, pullFromList, sendToShop,
-                    speciesGroups, activeGroupId, activeGroup, hasAnyData,
+                    isSaving, saveView, fromListCount, pullFromList, sendToShop,
+                    speciesGroups, activeGroupId, activeGroup,
                     isProcessing, isDragging, ocrProgressText, previewImageUrl, ocrResult,
                     showAcceptModal, showNewSpeciesModal, editMode, pendingDino, newSpeciesForm,
                     pendingLevelSum, availableSpeciesList, availableVariantsForPending,
@@ -1437,7 +1393,7 @@
                     copyRowForExcel, triggerPasteOrUpload, handleDrop, handleFileSelected,
                     savePendingDino, closeAcceptModal, openManualAddModal, openManualAddForActiveGroup,
                     editSpecimen, deleteSpecimen, openNewSpeciesModal, createNewSpeciesGroup,
-                    openEditGroupModal, confirmDeleteGroup, exportData, importData, confirmClearAll,
+                    openEditGroupModal, confirmDeleteGroup,
                     onSpeciesChanged, getVariantsForSpecies
                 };
             }
